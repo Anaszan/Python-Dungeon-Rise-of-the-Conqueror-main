@@ -10,6 +10,7 @@ import { DifficultySelect } from './screens/DifficultySelect'
 import { SaveLoadError } from './screens/SaveLoadError'
 import { ChapterIntro } from './screens/ChapterIntro'
 import { Leaderboard } from './screens/Leaderboard'
+import { HallButton } from './hall/HallButton'
 import { LogoutButton } from './screens/LogoutButton'
 import { PlayerProfile } from './screens/PlayerProfile'
 import { PlayerHUD } from './screens/PlayerHUD'
@@ -200,6 +201,9 @@ function App() {
             the whole screen is gone entirely (the level's boss took its
             place). */}
         <Leaderboard />
+        {/* หอเชิดชูเกียรติ — เปิดทับดันเจี้ยนได้เหมือนโปรไฟล์/กระดานอันดับ
+            ตัวหอมี canvas ของตัวเองและโหลดเฉพาะตอนเปิด (ดู HallButton) */}
+        <HallButton />
         <PlayerProfile />
         <LogoutButton />
         <PauseButton />

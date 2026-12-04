@@ -1,17 +1,13 @@
-import { useRef, useState, type RefObject } from 'react'
-import { useFrame } from '@react-three/fiber'
+import { useRef, type RefObject } from 'react'
 import * as THREE from 'three'
-import { useKeyboardMap } from './useKeyboardMap'
-import { touchMoveState } from './TouchJoystick'
 import {
   LANTERN_HEIGHT,
   LANTERN_INTENSITY,
   LANTERN_RADIUS,
   LIGHT_DECAY,
-  PLAYER_SPEED,
 } from './constants'
-import { canStandAt, hitsWall, isWalkable, type Region, type Wall } from './dungeon'
-import { cancelClickMove, clickMoveDirection } from './clickMove'
+import type { Region, Wall } from './dungeon'
+import { useWalker } from './useWalker'
 import { useGameStore } from './store'
 import { DEFAULT_CHARACTER_CLASS } from '../character/characterOptions'
 import { CharacterModel } from '../character/CharacterModel'
@@ -27,15 +23,7 @@ export function Player({
   regions: Region[]
   walls: Wall[]
 }) {
-  const root = useRef<THREE.Group>(null!)
-  const move = useKeyboardMap()
-  const facing = useRef(0)
-  const dir = useRef(new THREE.Vector3())
-  // The only per-frame value the model needs from here: whether the player is
-  // walking. It is React state rather than a ref because the walk cycle lives
-  // inside CharacterModel (it is rig-specific — see character/gait.ts), and it
-  // only ever changes when the player starts or stops.
-  const [walking, setWalking] = useState(false)
+  const root = useRef<THREE.Group>(null)
   const characterClass = useGameStore((s) => s.characterClass) ?? DEFAULT_CHARACTER_CLASS
   const gender = useGameStore((s) => s.gender)
   const skinColor = useGameStore((s) => s.skinColor)
@@ -45,77 +33,24 @@ export function Player({
   // passes nothing and just stands there.
   const cast = useCastSignal()
 
-  useFrame((_, delta) => {
-    const state = useGameStore.getState()
-    // A boss entrance freezes the player the same way a pause does: the
-    // cutscene is something to watch, not to walk out of.
-    const active = state.phase === 'exploring' && !state.paused && !state.bossReveal
-
-    const m = move.current
-    dir.current.set(
-      (m.right ? 1 : 0) - (m.left ? 1 : 0) + touchMoveState.x,
-      0,
-      (m.backward ? 1 : 0) - (m.forward ? 1 : 0) + touchMoveState.z,
-    )
-
-    // Steering by hand always wins: the first key (or joystick nudge) drops
-    // whatever the last click was walking toward, so the two never fight over
-    // the same body.
-    if (dir.current.lengthSq() > 0.0001) {
-      cancelClickMove()
-    } else {
-      const toClick = clickMoveDirection(positionRef.current.x, positionRef.current.z)
-      // Null means the walk is over — either nothing was clicked, or the
-      // destination has been reached and this is the step that stops.
-      if (toClick) dir.current.set(toClick.x, 0, toClick.z)
-      else cancelClickMove()
-    }
-    // Held keys during a fight or a pause must not leave the model marching in
-    // place, so this asks whether the player is walking, not merely steering.
-    const moving = active && dir.current.lengthSq() > 0.0001
-    if (moving !== walking) setWalking(moving)
-    if (!active) return
-
-    if (moving) {
-      dir.current.normalize()
-      const pos = positionRef.current
-      const nextX = pos.x + dir.current.x * PLAYER_SPEED * delta
-      const nextZ = pos.z + dir.current.z * PLAYER_SPEED * delta
-
-      // Standing somewhere canStandAt() rejects would make every step
-      // illegal and wedge the player in place, so if that ever happens
-      // (a spawn point authored right against a wall) fall back to a laxer
-      // test until they've walked clear of the edge again. That fallback
-      // still refuses to enter a wall's actual box — only the body's own
-      // clearance around it is dropped — so recovering from a bad spot can
-      // never turn into walking through the wall itself.
-      const clear = canStandAt(pos.x, pos.z, regions, walls)
-      const allowed = (x: number, z: number) =>
-        clear
-          ? canStandAt(x, z, regions, walls)
-          : isWalkable(x, z, regions) && !hitsWall(x, z, walls, 0)
-
-      // Axis at a time, so running into a wall diagonally slides along it
-      // instead of stopping dead.
-      const steppedX = allowed(nextX, pos.z)
-      if (steppedX) pos.x = nextX
-      const steppedZ = allowed(pos.x, nextZ)
-      if (steppedZ) pos.z = nextZ
-
-      // A click-walk that cannot move on either axis is wedged against
-      // something. Corners no longer end up here — the click is routed around
-      // the level's walls and props before the walk starts (pathfind.ts), and
-      // every leg of that route is a line the body has already been shown to
-      // fit down. What is left is the odd case the route could not know
-      // about, so give up rather than grinding into the wall forever;
-      // sliding along one is unaffected, since that still moves on one axis.
-      if (!steppedX && !steppedZ) cancelClickMove()
-
-      facing.current = Math.atan2(dir.current.x, dir.current.z)
-    }
-
-    root.current.position.set(positionRef.current.x, positionRef.current.y, positionRef.current.z)
-    root.current.rotation.y = THREE.MathUtils.lerp(root.current.rotation.y, facing.current, 0.2)
+  // The walk itself is shared with the hall of fame's visitor (useWalker).
+  // What stays here is what makes this body the *dungeon's* player: the
+  // lantern, the casting pose, and when it is allowed to move at all.
+  const walking = useWalker({
+    rootRef: root,
+    positionRef,
+    regions,
+    walls,
+    isActive: () => {
+      const state = useGameStore.getState()
+      // A boss entrance freezes the player the same way a pause does: the
+      // cutscene is something to watch, not to walk out of. The hall of fame
+      // freezes them for a more mechanical reason — it has a walkable floor
+      // of its own and shares this keyboard and this clickMove state, so a
+      // stroll around the hall would otherwise walk this body too, blind,
+      // behind the overlay (see store.hallOpen).
+      return state.phase === 'exploring' && !state.paused && !state.bossReveal && !state.hallOpen
+    },
   })
 
   return (

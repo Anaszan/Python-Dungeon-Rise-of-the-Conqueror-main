@@ -40,8 +40,10 @@ export function CombatTicker() {
     }
 
     // Nothing swings while the game is paused, or once the run is over
-    // (the game-over and victory screens).
-    if (state.paused || state.bossReveal || state.phase !== 'exploring') {
+    // (the game-over and victory screens). The hall of fame counts too: it
+    // covers the whole screen, so a monster that kept swinging there would
+    // be killing someone who cannot see it, let alone fight back.
+    if (state.paused || state.bossReveal || state.hallOpen || state.phase !== 'exploring') {
       if (timers.current.size > 0) {
         timers.current.clear()
         publishedKey.current = ''

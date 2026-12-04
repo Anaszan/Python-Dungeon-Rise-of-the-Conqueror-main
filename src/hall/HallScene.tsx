@@ -1,0 +1,175 @@
+import { useEffect, useMemo, useRef } from 'react'
+import { useFrame } from '@react-three/fiber'
+import { Sparkles } from '@react-three/drei'
+import * as THREE from 'three'
+import { Ground } from '../game/Ground'
+import { IsoCamera } from '../game/IsoCamera'
+import { useWalker } from '../game/useWalker'
+import { CharacterModel } from '../character/CharacterModel'
+import { DEFAULT_CHARACTER_CLASS } from '../character/characterOptions'
+import { useGameStore } from '../game/store'
+import { cancelClickMove, clickMoveTarget, setClickMoveTarget } from '../game/clickMove'
+import { findPath } from '../game/pathfind'
+import { Exhibit } from './Exhibit'
+import { HALL_THEME } from './hallTheme'
+import {
+  EXHIBIT_SLOTS,
+  HALL_REGIONS,
+  HALL_SPAWN,
+  HALL_WALLS,
+  exhibitColliders,
+  roomAt,
+} from './hallLayout'
+import type { Honoree } from './honorees'
+
+// ผู้เข้าชม — ตัวละครของผู้เล่นเอง เดินด้วยกลไกเดียวกับในดันเจี้ยน (useWalker)
+// ต่างกันแค่ไม่มีตะเกียง เพราะห้องสว่างอยู่แล้ว และไม่มีท่าร่ายคาถา
+function Visitor({
+  positionRef,
+  walls,
+  frozen,
+}: {
+  positionRef: React.RefObject<THREE.Vector3>
+  walls: typeof HALL_WALLS
+  frozen: boolean
+}) {
+  const root = useRef<THREE.Group>(null)
+  const characterClass = useGameStore((s) => s.characterClass) ?? DEFAULT_CHARACTER_CLASS
+  const gender = useGameStore((s) => s.gender)
+  const skinColor = useGameStore((s) => s.skinColor)
+  const shirtColor = useGameStore((s) => s.shirtColor)
+  const frozenRef = useRef(frozen)
+  frozenRef.current = frozen
+
+  const walking = useWalker({
+    rootRef: root,
+    positionRef,
+    regions: HALL_REGIONS,
+    walls,
+    isActive: () => !frozenRef.current,
+  })
+
+  return (
+    <group ref={root} position={HALL_SPAWN}>
+      <CharacterModel
+        appearance={{ characterClass, gender, skinColor, shirtColor }}
+        moving={walking}
+      />
+    </group>
+  )
+}
+
+// วงแหวนบนพื้นตรงที่คลิกไว้ เหมือนในดันเจี้ยน (GameScene) อ่านจาก module state
+// ตรง ๆ ทุกเฟรมแทนที่จะผ่าน React เพราะปลายทางเปลี่ยนทุกคลิกและล้างตัวเองกลางทาง
+function ClickMoveMarker() {
+  const ring = useRef<THREE.Mesh>(null)
+  useFrame((_, delta) => {
+    const mesh = ring.current
+    if (!mesh) return
+    mesh.visible = clickMoveTarget.active
+    if (!mesh.visible) return
+    mesh.position.set(clickMoveTarget.x, 0.03, clickMoveTarget.z)
+    mesh.rotation.z += delta * 1.6
+  })
+  return (
+    <mesh ref={ring} visible={false} rotation={[-Math.PI / 2, 0, 0]}>
+      <ringGeometry args={[0.22, 0.32, 24, 1, 0, Math.PI * 1.5]} />
+      <meshBasicMaterial color="#f0c85a" transparent opacity={0.85} depthWrite={false} />
+    </mesh>
+  )
+}
+
+export function HallScene({
+  honorees,
+  selectedId,
+  onSelect,
+  onRoomChange,
+  frozen,
+}: {
+  honorees: Honoree[]
+  selectedId: string | null
+  onSelect: (id: string | null) => void
+  // ชื่อห้องที่กำลังยืนอยู่ ส่งออกไปให้ป้ายบอกห้องข้างนอก canvas
+  onRoomChange: (roomId: string | null) => void
+  frozen: boolean
+}) {
+  // ตำแหน่งของผู้เข้าชม เป็นของหอเอง ไม่ใช่ playerPosition ของดันเจี้ยน —
+  // การเดินดูหอต้องไม่ย้ายตัวละครในด่านที่ค้างไว้
+  const position = useRef(new THREE.Vector3(...HALL_SPAWN))
+  const lastRoom = useRef<string | null>(null)
+
+  // ฐานรูปปั้นเท่าจำนวนคนที่มีอยู่จริง ช่องที่ยังว่างไม่มีอะไรให้ชน
+  const colliders = useMemo(
+    () => [...HALL_WALLS, ...exhibitColliders(honorees.length)],
+    [honorees.length],
+  )
+
+  // เข้ามาใหม่ทุกครั้งเริ่มที่ประตู ไม่ใช่ที่ที่ยืนค้างไว้รอบที่แล้ว
+  useEffect(() => {
+    position.current.set(...HALL_SPAWN)
+    cancelClickMove()
+    return () => cancelClickMove()
+  }, [])
+
+  useFrame(() => {
+    const room = roomAt(position.current.x, position.current.z)
+    const id = room?.id ?? null
+    if (id !== lastRoom.current) {
+      lastRoom.current = id
+      onRoomChange(id)
+    }
+  })
+
+  return (
+    <>
+      <IsoCamera target={position} />
+      <color attach="background" args={[HALL_THEME.fog.color]} />
+      <fog attach="fog" args={[HALL_THEME.fog.color, HALL_THEME.fog.near, HALL_THEME.fog.far]} />
+      {/* ต่างจากดันเจี้ยนตรงนี้ที่สุด: ห้องนี้มีไฟส่องทั้งห้องจริง ๆ ไม่ใช่มีแค่
+          ตะเกียงที่ติดตัวผู้เล่น ป้ายที่ต้องเดินเอาไฟไปส่องทีละอันคือป้ายที่
+          ไม่มีใครอ่านจนครบ */}
+      <ambientLight intensity={HALL_THEME.ambient.intensity} color={HALL_THEME.ambient.color} />
+      <directionalLight position={[12, 20, 8]} intensity={0.55} color="#fff0d0" />
+      <directionalLight position={[-14, 16, -10]} intensity={0.3} color="#cfd8ff" />
+      <Sparkles
+        count={HALL_THEME.motes.count}
+        scale={HALL_THEME.motes.scale}
+        size={HALL_THEME.motes.size}
+        speed={HALL_THEME.motes.speed}
+        opacity={HALL_THEME.motes.opacity}
+        color={HALL_THEME.motes.color}
+      />
+
+      <Ground
+        regions={HALL_REGIONS}
+        walls={HALL_WALLS}
+        theme={HALL_THEME}
+        onFloorClick={(x, z) => {
+          if (frozen) return
+          // อ้อมฐานรูปปั้นด้วย ไม่ใช่แค่กำแพง — เดินตรงเข้าหาป้ายที่มีฐานขวางอยู่
+          // คือการเดินไปชนฐานแล้วค้าง
+          const route = findPath(position.current.x, position.current.z, x, z, HALL_REGIONS, colliders)
+          if (!route) return
+          setClickMoveTarget(x, z, route)
+          // คลิกพื้นคือการเลิกสนใจป้ายที่เปิดค้างอยู่
+          onSelect(null)
+        }}
+      />
+      <ClickMoveMarker />
+      <Visitor positionRef={position} walls={colliders} frozen={frozen} />
+
+      {/* คนล้นช่อง (หอโตเกินผังที่มี) จะถูกตัดออกตรงนี้ — ดีกว่าเอาไปซ้อนกัน
+          อยู่ที่ช่องสุดท้ายจนอ่านไม่ออกว่าใครเป็นใคร ตัวนับข้างนอก canvas
+          บอกจำนวนที่ยังไม่ได้แสดงไว้ให้ */}
+      {honorees.slice(0, EXHIBIT_SLOTS.length).map((honoree, i) => (
+        <Exhibit
+          key={honoree.id}
+          honoree={honoree}
+          slot={EXHIBIT_SLOTS[i]}
+          selected={selectedId === honoree.id}
+          onSelect={() => onSelect(honoree.id)}
+        />
+      ))}
+    </>
+  )
+}

@@ -87,6 +87,16 @@ type GameState = {
   // and CombatTicker.tsx) without touching `phase`, so resuming drops the
   // player back into exactly whatever exploring/combat state they paused in.
   paused: boolean
+  // หอเชิดชูเกียรติเปิดอยู่ไหม (src/hall/) — ถือเป็นการหยุดชั่วคราวอีกแบบ
+  //
+  // หอมี canvas และตัวละครที่เดินได้ของตัวเอง แต่ใช้ปุ่มคีย์บอร์ดชุดเดียวกัน
+  // และใช้ clickMove ตัวเดียวกันกับดันเจี้ยน (ทั้งคู่เป็น module state) ถ้าไม่
+  // หยุดฝั่งดันเจี้ยนไว้ การเดินดูหอจะลากตัวละครในด่านเดินตามไปด้วยทั้งที่
+  // มองไม่เห็น แล้วก็เดินไปตายอยู่ข้างหลังแผงที่เปิดค้าง
+  //
+  // แยกจาก `paused` เพราะ paused เป็นของเมนูหยุดชั่วคราว — ยืมมาใช้แปลว่า
+  // เมนูนั้นจะเด้งขึ้นมาทับหอ และการปิดหอจะไปปลดพอสที่ผู้เล่นกดเองไว้ก่อนหน้า
+  hallOpen: boolean
 
   setTarget: (monsterId: string | null) => void
   // Escape, and the panel's ✕. Unlike setTarget(null) — which is also how the
@@ -105,6 +115,7 @@ type GameState = {
   setMonsterSwing: (swing: Record<string, number>) => void
   endBossReveal: () => void
   setPaused: (paused: boolean) => void
+  setHallOpen: (open: boolean) => void
   // Admin-only: puts every monster of one level back on its feet, on this
   // account's own save (see src/admin/).
   resetLevelMonsters: (level: number) => void
@@ -195,6 +206,7 @@ export const useGameStore = create<GameState>((set, get) => ({
   bossReveal: null,
   saveLoaded: false,
   paused: false,
+  hallOpen: false,
 
   // Locking a target is the whole "entering a fight" ceremony now: no phase
   // change, no screen, nothing paused. Clicking a monster in the dungeon,
@@ -360,6 +372,7 @@ export const useGameStore = create<GameState>((set, get) => ({
   endBossReveal: () => set({ bossReveal: null }),
 
   setPaused: (paused) => set({ paused }),
+  setHallOpen: (open) => set({ hallOpen: open }),
 
   // Admin-only (src/admin/): stands every monster of one level back up on this
   // account's own save, so a level can be replayed without starting a whole

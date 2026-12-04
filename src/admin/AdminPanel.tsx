@@ -10,6 +10,7 @@ import {
   fetchAdminPlayers,
   type AdminPlayerRow,
 } from './adminApi'
+import { HallEditor } from './HallEditor'
 import { NewPlayerForm } from './NewPlayerForm'
 import { PlayerEditor } from './PlayerEditor'
 import { useGameStore } from '../game/store'
@@ -344,6 +345,10 @@ export function AdminPanel() {
             <p className="admin-section-note">ยังไม่มีผู้ใช้ในระบบ</p>
           )}
         </section>
+
+        {/* ใครได้ขึ้นหอเชิดชูเกียรติบ้าง — อยู่ท้ายสุดเพราะเป็นงานที่ทำหลังจาก
+            มีผู้เล่นเล่นจบแล้ว ไม่ใช่งานประจำวันแบบจัดการผู้ใช้ข้างบน */}
+        <HallEditor />
       </div>
     </div>
   )
