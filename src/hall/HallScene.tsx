@@ -10,10 +10,15 @@ import { DEFAULT_CHARACTER_CLASS } from '../character/characterOptions'
 import { useGameStore } from '../game/store'
 import { cancelClickMove, clickMoveTarget, setClickMoveTarget } from '../game/clickMove'
 import { findPath } from '../game/pathfind'
+import { Bookshelf, Brazier, Crystal, FloatingTome, ReadingDesk, RuneCircle } from '../game/DungeonProps'
+import type { PropProps } from '../game/DungeonProps'
+import type { DecorationKind } from '../game/levels'
 import { Exhibit } from './Exhibit'
 import { HALL_THEME } from './hallTheme'
 import {
+  DECORATION_COLLIDERS,
   EXHIBIT_SLOTS,
+  HALL_DECORATIONS,
   HALL_REGIONS,
   HALL_SPAWN,
   HALL_WALLS,
@@ -21,6 +26,18 @@ import {
   roomAt,
 } from './hallLayout'
 import type { Honoree } from './honorees'
+
+// ของตกแต่งที่หอใช้ — ยืมจาก DungeonProps ทั้งหมด ตู้หนังสือกับโต๊ะอ่านหนังสือ
+// มาจากด่าน 5 ซึ่งเป็นหอสมุดอยู่แล้ว ตารางนี้แคบกว่าของ GameScene เพราะหอ
+// ไม่ได้ใช้โลงศพ กรง หรือกับดักหนาม
+const HALL_PROPS: Partial<Record<DecorationKind, (props: PropProps) => React.ReactElement>> = {
+  bookshelf: Bookshelf,
+  desk: ReadingDesk,
+  brazier: Brazier,
+  crystal: Crystal,
+  tome: FloatingTome,
+  runeCircle: RuneCircle,
+}
 
 // ผู้เข้าชม — ตัวละครของผู้เล่นเอง เดินด้วยกลไกเดียวกับในดันเจี้ยน (useWalker)
 // ต่างกันแค่ไม่มีตะเกียง เพราะห้องสว่างอยู่แล้ว และไม่มีท่าร่ายคาถา
@@ -98,9 +115,10 @@ export function HallScene({
   const position = useRef(new THREE.Vector3(...HALL_SPAWN))
   const lastRoom = useRef<string | null>(null)
 
-  // ฐานรูปปั้นเท่าจำนวนคนที่มีอยู่จริง ช่องที่ยังว่างไม่มีอะไรให้ชน
+  // ฐานรูปปั้นเท่าจำนวนคนที่มีอยู่จริง (ช่องที่ยังว่างไม่มีอะไรให้ชน) บวกตู้
+  // หนังสือกับโต๊ะที่เดินทะลุไม่ได้ — เทียบเท่า levelColliders() ของฝั่งด่าน
   const colliders = useMemo(
-    () => [...HALL_WALLS, ...exhibitColliders(honorees.length)],
+    () => [...HALL_WALLS, ...exhibitColliders(honorees.length), ...DECORATION_COLLIDERS],
     [honorees.length],
   )
 
@@ -157,6 +175,16 @@ export function HallScene({
       />
       <ClickMoveMarker />
       <Visitor positionRef={position} walls={colliders} frozen={frozen} />
+
+      {/* สิ่งที่ทำให้สองห้องนี้เป็นหอสมุด ไม่ใช่ห้องเปล่าที่มีป้ายติดผนัง —
+          ตู้หนังสือเป็นเกาะกลางห้อง โต๊ะอ่านหนังสือ เชิงเทียน และวงรูนกลาง
+          ห้องในสุด ตำแหน่งทั้งหมดอยู่ใน hallLayout ที่เดียวกับช่องจัดแสดง
+          เทสจึงยืนยันได้ว่าไม่มีชิ้นไหนไปทับป้ายหรือขวางประตู */}
+      {HALL_DECORATIONS.map((deco, i) => {
+        const Prop = HALL_PROPS[deco.kind]
+        if (!Prop) return null
+        return <Prop key={i} position={deco.position} rotationY={deco.rotationY} color={deco.color} />
+      })}
 
       {/* คนล้นช่อง (หอโตเกินผังที่มี) จะถูกตัดออกตรงนี้ — ดีกว่าเอาไปซ้อนกัน
           อยู่ที่ช่องสุดท้ายจนอ่านไม่ออกว่าใครเป็นใคร ตัวนับข้างนอก canvas

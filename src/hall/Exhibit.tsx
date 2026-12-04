@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
+import { Billboard } from '@react-three/drei'
 import * as THREE from 'three'
 import { CharacterModel } from '../character/CharacterModel'
 import { DEFAULT_CHARACTER_CLASS, DEFAULT_GENDER } from '../character/characterOptions'
@@ -78,18 +79,62 @@ function drawPlaque(ctx: CanvasRenderingContext2D, honoree: Honoree) {
   }
 }
 
-function usePlaqueTexture(honoree: Honoree): THREE.CanvasTexture {
+const BANNER_WIDTH = 512
+const BANNER_HEIGHT = 128
+
+// ป้ายชื่อที่ลอยอยู่เหนือหัวรูปปั้น — อ่านได้จากกลางห้องโดยไม่ต้องเดินไปถึงป้าย
+// ใหญ่ที่ผนัง พื้นหลังโปร่งเกือบหมด เหลือแค่แถบมนจาง ๆ ให้ตัวอักษรมีอะไรรอง
+function drawBanner(ctx: CanvasRenderingContext2D, honoree: Honoree) {
+  const W = BANNER_WIDTH
+  const H = BANNER_HEIGHT
+  ctx.clearRect(0, 0, W, H)
+
+  const r = H / 2
+  ctx.beginPath()
+  ctx.moveTo(r, 4)
+  ctx.lineTo(W - r, 4)
+  ctx.arc(W - r, H / 2, r - 4, -Math.PI / 2, Math.PI / 2)
+  ctx.lineTo(r, H - 4)
+  ctx.arc(r, H / 2, r - 4, Math.PI / 2, -Math.PI / 2)
+  ctx.closePath()
+  ctx.fillStyle = 'rgba(18, 12, 5, 0.78)'
+  ctx.fill()
+  ctx.strokeStyle = '#f0c85a'
+  ctx.lineWidth = 3
+  ctx.stroke()
+
+  ctx.textAlign = 'center'
+  ctx.textBaseline = 'middle'
+  ctx.fillStyle = '#ffe9b8'
+  let size = 52
+  const font = () => `700 ${size}px "Noto Sans Thai", "Segoe UI", sans-serif`
+  ctx.font = font()
+  // ย่อลงถ้าชื่อยาวเกินแถบ ดีกว่าปล่อยให้ตัวอักษรวิ่งออกนอกขอบทอง
+  while (ctx.measureText(honoree.displayName).width > W - 70 && size > 20) {
+    size -= 2
+    ctx.font = font()
+  }
+  ctx.fillText(honoree.displayName, W / 2, H / 2 + 2)
+}
+
+function useCanvasTexture(
+  draw: (ctx: CanvasRenderingContext2D) => void,
+  width: number,
+  height: number,
+  deps: unknown[],
+): THREE.CanvasTexture {
   const texture = useMemo(() => {
     const canvas = document.createElement('canvas')
-    canvas.width = PLAQUE_WIDTH
-    canvas.height = PLAQUE_HEIGHT
+    canvas.width = width
+    canvas.height = height
     const ctx = canvas.getContext('2d')
-    if (ctx) drawPlaque(ctx, honoree)
+    if (ctx) draw(ctx)
     const tex = new THREE.CanvasTexture(canvas)
     tex.colorSpace = THREE.SRGBColorSpace
     tex.anisotropy = 4
     return tex
-  }, [honoree])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, deps)
 
   // ฟอนต์ไทยเป็นเว็บฟอนต์ ถ้าวาดก่อนมันโหลดเสร็จ canvas จะใช้ฟอนต์สำรองแล้ว
   // ค้างอยู่แบบนั้นตลอดอายุของเท็กซ์เจอร์ — วาดซ้ำอีกรอบเมื่อฟอนต์พร้อม
@@ -99,13 +144,14 @@ function usePlaqueTexture(honoree: Honoree): THREE.CanvasTexture {
       if (cancelled) return
       const ctx = (texture.image as HTMLCanvasElement).getContext('2d')
       if (!ctx) return
-      drawPlaque(ctx, honoree)
+      draw(ctx)
       texture.needsUpdate = true
     })
     return () => {
       cancelled = true
     }
-  }, [texture, honoree])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [texture, ...deps])
 
   useEffect(() => () => texture.dispose(), [texture])
 
@@ -124,7 +170,18 @@ export function Exhibit({
   selected: boolean
   onSelect: () => void
 }) {
-  const texture = usePlaqueTexture(honoree)
+  const texture = useCanvasTexture(
+    (ctx) => drawPlaque(ctx, honoree),
+    PLAQUE_WIDTH,
+    PLAQUE_HEIGHT,
+    [honoree],
+  )
+  const banner = useCanvasTexture(
+    (ctx) => drawBanner(ctx, honoree),
+    BANNER_WIDTH,
+    BANNER_HEIGHT,
+    [honoree],
+  )
   const statue = useRef<THREE.Group>(null)
   const [x, z] = slot.position
 
@@ -156,6 +213,20 @@ export function Exhibit({
           }}
         />
       </group>
+
+      {/* ป้ายชื่อลอยเหนือหัวรูปปั้น — อ่านได้จากกลางห้องโดยไม่ต้องเดินไปถึง
+          ป้ายใหญ่ที่ผนัง
+          <Billboard> ทำให้มันหันเข้าหากล้องเสมอ ซึ่งจำเป็นเพราะช่องจัดแสดงหัน
+          ไปคนละทางตามผนังที่มันติดอยู่ ป้ายที่หันตามฐานจะอ่านไม่ออกทันทีที่
+          เดินเลยไปอีกฝั่งของห้อง
+          อยู่นอกกลุ่มที่หมุน (statue) เพราะชื่อที่หมุนหนีไปพร้อมรูปปั้นก็คือ
+          ชื่อที่อ่านได้เป็นช่วง ๆ */}
+      <Billboard position={[0, 2.5, 0]}>
+        <mesh>
+          <planeGeometry args={[1.9, 0.48]} />
+          <meshBasicMaterial map={banner} transparent depthWrite={false} toneMapped={false} />
+        </mesh>
+      </Billboard>
 
       {/* ป้าย ติดผนังด้านหลังฐาน หันออกมาทางเดียวกับที่ฐานหันหน้า
           onClick อยู่ตรงนี้ที่เดียว (ไม่ใช่ที่รูปปั้น) เพราะรูปปั้นหมุนอยู่ตลอด

@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import {
+  DECORATION_COLLIDERS,
   EXHIBIT_SLOTS,
+  HALL_DECORATIONS,
   HALL_REGIONS,
   HALL_ROOMS,
   HALL_SPAWN,
@@ -16,9 +18,10 @@ import { findPath } from '../game/pathfind'
 // ห้องปกติทุกอย่าง จนกว่าจะมีคนเดินไปชนเอง — เทสชุดนี้คือคนที่เดินไปชนแทน
 
 const [spawnX, , spawnZ] = HALL_SPAWN
-// ผู้เข้าชมเดินชนฐานรูปปั้นได้เหมือนเดินชนกำแพง ทุกการทดสอบเรื่องการเดินจึงต้อง
-// นับฐานไปด้วย ไม่งั้นจะได้คำตอบของหอที่ไม่มีใครอยู่
-const FULL = [...HALL_WALLS, ...exhibitColliders(EXHIBIT_SLOTS.length)]
+// ผู้เข้าชมเดินชนฐานรูปปั้นและตู้หนังสือได้เหมือนเดินชนกำแพง ทุกการทดสอบเรื่อง
+// การเดินจึงต้องนับทั้งสองอย่างไปด้วย ไม่งั้นจะได้คำตอบของหอที่ว่างเปล่า —
+// และกรณีที่แย่ที่สุด (ป้ายทุกช่องมีคน) คือกรณีที่ต้องผ่าน
+const FULL = [...HALL_WALLS, ...exhibitColliders(EXHIBIT_SLOTS.length), ...DECORATION_COLLIDERS]
 
 describe('ผังหอเชิดชูเกียรติ', () => {
   it('ให้ผู้เข้าชมยืนที่จุดเริ่มต้นได้', () => {
@@ -36,12 +39,28 @@ describe('ผังหอเชิดชูเกียรติ', () => {
     }
   })
 
-  it('เดินข้ามจากปีกหนึ่งไปอีกปีกหนึ่งได้', () => {
-    const west = HALL_ROOMS.find((r) => r.id === 'west-wing')!
-    const east = HALL_ROOMS.find((r) => r.id === 'east-wing')!
-    const from: [number, number] = [(west.rect.xMin + west.rect.xMax) / 2, (west.rect.zMin + west.rect.zMax) / 2]
-    const to: [number, number] = [(east.rect.xMin + east.rect.xMax) / 2, (east.rect.zMin + east.rect.zMax) / 2]
+  it('เดินจากมุมไกลสุดของหอสมุดเข้าห้องในสุดได้', () => {
+    // ทางที่ยาวที่สุดในหอ และเป็นทางที่ต้องเลี้ยวอ้อมตู้หนังสือกลางห้องจริง ๆ
+    const lib = HALL_ROOMS.find((r) => r.id === 'library')!
+    const sanc = HALL_ROOMS.find((r) => r.id === 'sanctum')!
+    const from: [number, number] = [lib.rect.xMin + 3, lib.rect.zMax - 3]
+    const to: [number, number] = [(sanc.rect.xMin + sanc.rect.xMax) / 2, sanc.rect.zMin + 3]
     expect(findPath(from[0], from[1], to[0], to[1], HALL_REGIONS, FULL)).not.toBeNull()
+  })
+
+  it('ไม่วางของตกแต่งทับฐานรูปปั้นหรือจมกำแพง', () => {
+    for (const deco of HALL_DECORATIONS) {
+      const [x, , z] = deco.position
+      expect(isWalkable(x, z, HALL_REGIONS), `${deco.kind} ที่ (${x}, ${z}) อยู่นอกพื้นห้อง`).toBe(true)
+      for (const slot of EXHIBIT_SLOTS) {
+        const dx = slot.position[0] - x
+        const dz = slot.position[1] - z
+        expect(
+          Math.hypot(dx, dz),
+          `${deco.kind} ที่ (${x}, ${z}) ทับช่องจัดแสดง`,
+        ).toBeGreaterThan(1.6)
+      }
+    }
   })
 
   it('ไม่วางช่องจัดแสดงไว้นอกพื้นหรือในกำแพง', () => {
@@ -66,7 +85,7 @@ describe('ผังหอเชิดชูเกียรติ', () => {
   })
 
   it('มีช่องจัดแสดงพอสำหรับหอที่โตขึ้นเรื่อย ๆ', () => {
-    expect(EXHIBIT_SLOTS.length).toBeGreaterThanOrEqual(30)
+    expect(EXHIBIT_SLOTS.length).toBeGreaterThanOrEqual(24)
   })
 
   it('กระจายช่องไปทุกห้อง ไม่ใช่กองอยู่ห้องเดียว', () => {
@@ -77,7 +96,7 @@ describe('ผังหอเชิดชูเกียรติ', () => {
   })
 
   it('บอกชื่อห้องที่ยืนอยู่ได้ และไม่มีห้องไหนทับกัน', () => {
-    expect(roomAt(spawnX, spawnZ)?.id).toBe('entrance')
+    expect(roomAt(spawnX, spawnZ)?.id).toBe('library')
     for (const room of HALL_ROOMS) {
       const cx = (room.rect.xMin + room.rect.xMax) / 2
       const cz = (room.rect.zMin + room.rect.zMax) / 2
