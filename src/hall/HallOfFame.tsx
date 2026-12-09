@@ -14,6 +14,8 @@ export function HallOfFame({ onClose }: { onClose: () => void }) {
   const [error, setError] = useState<string | null>(null)
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [roomId, setRoomId] = useState<string | null>(null)
+  // ของจัดแสดงที่ยืนอยู่ใกล้พอจะกด E ได้ — HallScene เป็นคนคำนวณทุกเฟรม
+  const [nearId, setNearId] = useState<string | null>(null)
 
   useEffect(() => {
     let cancelled = false
@@ -32,20 +34,28 @@ export function HallOfFame({ onClose }: { onClose: () => void }) {
   }, [])
 
   // Esc ปิดแผงที่เปิดค้างก่อน ถ้าไม่มีก็ออกจากหอ — ลำดับเดียวกับที่เมนูพอสใช้
+  // E เปิดประวัติของของจัดแสดงที่ยืนอยู่ใกล้ที่สุด (nearId มาจาก HallScene)
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape') return
-      if (selectedId) setSelectedId(null)
-      else onClose()
+      if (e.key === 'Escape') {
+        if (selectedId) setSelectedId(null)
+        else onClose()
+        return
+      }
+      // e.key ไม่ใช่ e.code เพื่อให้คนที่พิมพ์ภาษาไทยอยู่กดปุ่มเดียวกันแล้วติด
+      // ด้วย และ repeat ถูกตัดทิ้ง การกดค้างไม่ควรเปิดแผงซ้ำ ๆ
+      if (e.key.toLowerCase() !== 'e' || e.repeat) return
+      if (!selectedId && nearId) setSelectedId(nearId)
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [selectedId, onClose])
+  }, [selectedId, nearId, onClose])
 
   const selected = useMemo(
     () => honorees?.find((h) => h.id === selectedId) ?? null,
     [honorees, selectedId],
   )
+  const near = useMemo(() => honorees?.find((h) => h.id === nearId) ?? null, [honorees, nearId])
   const room = HALL_ROOMS.find((r) => r.id === roomId) ?? null
   const overflow = honorees ? Math.max(0, honorees.length - EXHIBIT_SLOTS.length) : 0
 
@@ -58,6 +68,7 @@ export function HallOfFame({ onClose }: { onClose: () => void }) {
             selectedId={selectedId}
             onSelect={setSelectedId}
             onRoomChange={setRoomId}
+            onNearChange={setNearId}
             frozen={selected != null}
           />
         </Canvas>
@@ -67,7 +78,8 @@ export function HallOfFame({ onClose }: { onClose: () => void }) {
         <div>
           <p className="hall-title">🏛 หอเชิดชูเกียรติ</p>
           <p className="hall-room">
-            {room ? `${room.name} — ${room.subtitle}` : 'กำลังเดินระหว่างห้อง'}
+            {room ? room.subtitle : 'หอเชิดชูเกียรติ'}
+            {honorees && ` · จัดแสดง ${Math.min(honorees.length, EXHIBIT_SLOTS.length)}/${EXHIBIT_SLOTS.length} ที่`}
           </p>
         </div>
         <button type="button" className="hall-exit" onClick={onClose}>
@@ -75,9 +87,17 @@ export function HallOfFame({ onClose }: { onClose: () => void }) {
         </button>
       </div>
 
-      <p className="hall-hint">
-        WASD / ลูกศร เดิน · คลิกพื้นเพื่อเดินไปจุดนั้น · คลิกที่ป้ายเพื่ออ่านประวัติ · Esc ออก
-      </p>
+      {/* พรอมต์ที่ขึ้นตอนเดินเข้าใกล้ของจัดแสดง แทนที่คำใบ้การบังคับตอนนั้น
+          เพราะทั้งคู่อยู่ตำแหน่งเดียวกัน และอันนี้คือสิ่งที่ต้องอ่านตอนนั้นจริง ๆ */}
+      {near && !selected ? (
+        <p className="hall-prompt">
+          <span className="hall-key">E</span> ดูประวัติ — {near.displayName}
+        </p>
+      ) : (
+        <p className="hall-hint">
+          WASD / ลูกศร เดิน · คลิกพื้นเพื่อเดินไปจุดนั้น · เดินเข้าใกล้แล้วกด E ดูประวัติ · Esc ออก
+        </p>
+      )}
 
       {honorees === null && !error && <div className="hall-notice">กำลังเปิดประตูหอ...</div>}
       {error && <div className="hall-notice hall-notice-error">{error}</div>}

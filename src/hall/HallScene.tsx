@@ -22,6 +22,7 @@ import {
   HALL_REGIONS,
   HALL_SPAWN,
   HALL_WALLS,
+  INSPECT_RANGE,
   exhibitColliders,
   roomAt,
 } from './hallLayout'
@@ -101,6 +102,7 @@ export function HallScene({
   selectedId,
   onSelect,
   onRoomChange,
+  onNearChange,
   frozen,
 }: {
   honorees: Honoree[]
@@ -108,12 +110,15 @@ export function HallScene({
   onSelect: (id: string | null) => void
   // ชื่อห้องที่กำลังยืนอยู่ ส่งออกไปให้ป้ายบอกห้องข้างนอก canvas
   onRoomChange: (roomId: string | null) => void
+  // คนที่ยืนอยู่ใกล้พอจะกด E ดูได้ ส่งออกไปให้พรอมต์ข้างนอก canvas
+  onNearChange: (id: string | null) => void
   frozen: boolean
 }) {
   // ตำแหน่งของผู้เข้าชม เป็นของหอเอง ไม่ใช่ playerPosition ของดันเจี้ยน —
   // การเดินดูหอต้องไม่ย้ายตัวละครในด่านที่ค้างไว้
   const position = useRef(new THREE.Vector3(...HALL_SPAWN))
   const lastRoom = useRef<string | null>(null)
+  const lastNear = useRef<string | null>(null)
 
   // ฐานรูปปั้นเท่าจำนวนคนที่มีอยู่จริง (ช่องที่ยังว่างไม่มีอะไรให้ชน) บวกตู้
   // หนังสือกับโต๊ะที่เดินทะลุไม่ได้ — เทียบเท่า levelColliders() ของฝั่งด่าน
@@ -130,11 +135,29 @@ export function HallScene({
   }, [])
 
   useFrame(() => {
-    const room = roomAt(position.current.x, position.current.z)
+    const { x, z } = position.current
+    const room = roomAt(x, z)
     const id = room?.id ?? null
     if (id !== lastRoom.current) {
       lastRoom.current = id
       onRoomChange(id)
+    }
+
+    // ของจัดแสดงที่ใกล้ที่สุดในระยะกด E — เทียบระยะกำลังสองไว้ก่อน ไม่ต้องถอด
+    // รากทุกเฟรมสำหรับของที่มีไม่กี่สิบชิ้น
+    let nearest: string | null = null
+    let best = INSPECT_RANGE * INSPECT_RANGE
+    for (let i = 0; i < honorees.length && i < EXHIBIT_SLOTS.length; i++) {
+      const [sx, sz] = EXHIBIT_SLOTS[i].position
+      const d = (x - sx) ** 2 + (z - sz) ** 2
+      if (d < best) {
+        best = d
+        nearest = honorees[i].id
+      }
+    }
+    if (nearest !== lastNear.current) {
+      lastNear.current = nearest
+      onNearChange(nearest)
     }
   })
 
@@ -173,6 +196,13 @@ export function HallScene({
           onSelect(null)
         }}
       />
+      {/* พรมแดงกลางห้อง ยกพื้นขึ้นมานิดเดียวให้ไม่ z-fight กับพื้นไม้ ไม่ใช่
+          สิ่งกีดขวาง เดินทับได้ตามปกติ */}
+      <mesh position={[0, 0.02, 1]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+        <planeGeometry args={[5, 17]} />
+        <meshStandardMaterial color="#8c2a28" roughness={0.9} />
+      </mesh>
+
       <ClickMoveMarker />
       <Visitor positionRef={position} walls={colliders} frozen={frozen} />
 

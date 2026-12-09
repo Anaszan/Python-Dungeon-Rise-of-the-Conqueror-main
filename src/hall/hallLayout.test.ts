@@ -39,13 +39,12 @@ describe('ผังหอเชิดชูเกียรติ', () => {
     }
   })
 
-  it('เดินจากมุมไกลสุดของหอสมุดเข้าห้องในสุดได้', () => {
-    // ทางที่ยาวที่สุดในหอ และเป็นทางที่ต้องเลี้ยวอ้อมตู้หนังสือกลางห้องจริง ๆ
-    const lib = HALL_ROOMS.find((r) => r.id === 'library')!
-    const sanc = HALL_ROOMS.find((r) => r.id === 'sanctum')!
-    const from: [number, number] = [lib.rect.xMin + 3, lib.rect.zMax - 3]
-    const to: [number, number] = [(sanc.rect.xMin + sanc.rect.xMax) / 2, sanc.rect.zMin + 3]
-    expect(findPath(from[0], from[1], to[0], to[1], HALL_REGIONS, FULL)).not.toBeNull()
+  it('เดินข้ามหอจากมุมหนึ่งไปมุมตรงข้ามได้', () => {
+    // ทางที่ยาวที่สุดในหอ และเป็นทางที่ต้องเลาะหน้าฐานรูปปั้นที่เรียงอยู่ตลอดผนัง
+    const hall = HALL_ROOMS[0].rect
+    expect(
+      findPath(hall.xMin + 3, hall.zMax - 3, hall.xMax - 3, hall.zMin + 3, HALL_REGIONS, FULL),
+    ).not.toBeNull()
   })
 
   it('ไม่วางของตกแต่งทับฐานรูปปั้นหรือจมกำแพง', () => {
@@ -85,7 +84,7 @@ describe('ผังหอเชิดชูเกียรติ', () => {
   })
 
   it('มีช่องจัดแสดงพอสำหรับหอที่โตขึ้นเรื่อย ๆ', () => {
-    expect(EXHIBIT_SLOTS.length).toBeGreaterThanOrEqual(24)
+    expect(EXHIBIT_SLOTS.length).toBeGreaterThanOrEqual(16)
   })
 
   it('กระจายช่องไปทุกห้อง ไม่ใช่กองอยู่ห้องเดียว', () => {
@@ -96,7 +95,7 @@ describe('ผังหอเชิดชูเกียรติ', () => {
   })
 
   it('บอกชื่อห้องที่ยืนอยู่ได้ และไม่มีห้องไหนทับกัน', () => {
-    expect(roomAt(spawnX, spawnZ)?.id).toBe('library')
+    expect(roomAt(spawnX, spawnZ)?.id).toBe('hall')
     for (const room of HALL_ROOMS) {
       const cx = (room.rect.xMin + room.rect.xMax) / 2
       const cz = (room.rect.zMin + room.rect.zMax) / 2

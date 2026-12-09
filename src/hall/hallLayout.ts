@@ -2,16 +2,15 @@ import type { Region, Wall } from '../game/dungeon'
 import { WALL_THICKNESS } from '../game/dungeon'
 import type { DecorationKind } from '../game/levels'
 
-// ผังของหอเชิดชูเกียรติ — หอสมุดศักดิ์สิทธิ์สองห้อง
+// ผังของหอเชิดชูเกียรติ — ห้องโถงเดียว
 //
 // ใช้ Region/Wall ชุดเดียวกับดันเจี้ยน ซึ่งเป็นเหตุผลที่ห้องนี้เดินได้โดยไม่ต้อง
 // เขียนระบบเดินใหม่เลย — canStandAt(), findPath() และ useWalker ทำงานกับสองค่านี้
 // อยู่แล้ว หอเกียรติยศจึงเป็นแค่ "ด่านที่ไม่มีมอนสเตอร์"
 //
-// เดิมเป็นห้าห้องวางเป็นรูปกางเขน ซึ่งกว้างเกินกว่าที่หอขนาดนี้ต้องการ: ป้าย
-// ยี่สิบกว่าอันกระจายอยู่ในห้องที่เดินถึงกันไม่ได้ในสายตาเดียว ทำให้รู้สึกเหมือน
-// เดินหลง ไม่ใช่เดินชม ตอนนี้เหลือสองห้องที่มองเห็นกันผ่านประตูกลาง —
-// หอสมุดใหญ่ที่เดินเข้ามาเจอ และห้องในสุดที่ต้องเดินผ่านหอสมุดไปเท่านั้น
+// เคยเป็นห้าห้องแล้วลดเหลือสอง ตอนนี้เหลือห้องเดียว 34×18 — เห็นของจัดแสดง
+// ทั้งหอได้จากจุดเดียว เดินถึงป้ายไกลสุดในไม่กี่วินาที ห้องที่ใหญ่กว่านี้ไม่ได้
+// ทำให้หอดูยิ่งใหญ่ขึ้น มันแค่ทำให้ต้องเดินนานขึ้นกว่าจะเจอป้ายถัดไป
 
 export type DoorSide = 'north' | 'south' | 'east' | 'west'
 
@@ -38,43 +37,19 @@ export type HallRoom = {
 // จัดแสดงแยกจากประตู ฐานรูปปั้นจะไปยืนขวางทางเดินระหว่างห้องโดยไม่มีอะไรฟ้อง
 // ---------------------------------------------------------------------------
 
-const GATE_WIDTH = 6
-
 export const HALL_ROOMS: HallRoom[] = [
   {
-    id: 'library',
-    name: 'หอสมุดแห่งเกียรติยศ',
-    subtitle: 'บันทึกของผู้พิชิตดันเจี้ยนไพทอน',
-    rect: { xMin: -20, xMax: 20, zMin: -12, zMax: 18 },
-    doors: [{ side: 'north', at: 0, width: GATE_WIDTH }],
-  },
-  {
-    id: 'sanctum',
-    name: 'ห้องในสุด',
-    subtitle: 'แท่นบูชาของผู้มาถึงก่อนใคร',
-    rect: { xMin: -13, xMax: 13, zMin: -34, zMax: -16 },
-    doors: [{ side: 'south', at: 0, width: GATE_WIDTH }],
+    id: 'hall',
+    name: 'หอเชิดชูเกียรติ',
+    subtitle: 'ผู้พิชิตดันเจี้ยนไพทอน',
+    rect: { xMin: -17, xMax: 17, zMin: -8, zMax: 10 },
+    doors: [],
   },
 ]
 
 const ROOM = Object.fromEntries(HALL_ROOMS.map((r) => [r.id, r])) as Record<string, HallRoom>
 
-// ทางเชื่อม เป็น region ของตัวเองเพื่อให้พื้นต่อกันจริง ขอบตรงกับขอบห้องสองฝั่ง
-// พอดี และความกว้างตรงกับช่องประตูที่เจาะไว้
-//
-// `axis` คือแนวที่ "เดินผ่าน" และต้องเขียนไว้ตรง ๆ ไม่ใช่เดาจากอัตราส่วน
-// กว้าง-ลึก: ทางเชื่อมเป็นสี่เหลี่ยมจัตุรัสได้ (และเคยเป็น) การเดาจึงตอบไม่ได้
-// ตอนที่เดา มันกั้นกำแพงขวางหน้าทางเดินจนหอขาดเป็นสองส่วน
-type Corridor = { rect: Region; axis: 'ns' | 'ew' }
-
-const CORRIDORS: Corridor[] = [
-  { rect: { xMin: -3, xMax: 3, zMin: -16, zMax: -12 }, axis: 'ns' },
-]
-
-export const HALL_REGIONS: Region[] = [
-  ...HALL_ROOMS.map((r) => r.rect),
-  ...CORRIDORS.map((c) => c.rect),
-]
+export const HALL_REGIONS: Region[] = HALL_ROOMS.map((r) => r.rect)
 
 // ---------------------------------------------------------------------------
 // กำแพง
@@ -115,32 +90,10 @@ function roomWalls(room: HallRoom): Wall[] {
   return walls
 }
 
-// ผนังสองข้างของทางเชื่อม — ทางเดินไม่ได้ยืมผนังจากห้องไหน จึงต้องกั้นเอง
-// วางให้กล่องผนังอยู่ "นอก" region ของทางเดินพอดี ไม่กินพื้นที่เดิน
-// และกั้นเฉพาะสองข้างของแนวที่เดิน ปลายทั้งสองเปิดไว้ให้ต่อกับห้อง
-function corridorWalls({ rect, axis }: Corridor): Wall[] {
-  const half = WALL_THICKNESS / 2
-  const midX = (rect.xMin + rect.xMax) / 2
-  const midZ = (rect.zMin + rect.zMax) / 2
-  return axis === 'ns'
-    ? [
-        { x: rect.xMin - half, z: midZ, width: WALL_THICKNESS, depth: rect.zMax - rect.zMin },
-        { x: rect.xMax + half, z: midZ, width: WALL_THICKNESS, depth: rect.zMax - rect.zMin },
-      ]
-    : [
-        { x: midX, z: rect.zMin - half, width: rect.xMax - rect.xMin, depth: WALL_THICKNESS },
-        { x: midX, z: rect.zMax + half, width: rect.xMax - rect.xMin, depth: WALL_THICKNESS },
-      ]
-}
+export const HALL_WALLS: Wall[] = HALL_ROOMS.flatMap(roomWalls)
 
-export const HALL_WALLS: Wall[] = [
-  ...HALL_ROOMS.flatMap(roomWalls),
-  ...CORRIDORS.flatMap(corridorWalls),
-]
-
-// จุดที่ผู้เข้าชมโผล่มา — ปลายหอสมุดฝั่งตรงข้ามประตูใน มองเห็นห้องทั้งห้อง
-// และเห็นประตูที่เปิดไปห้องในสุดอยู่ลิบ ๆ ตั้งแต่ก้าวแรก
-export const HALL_SPAWN: [number, number, number] = [0, 0.6, 15]
+// จุดที่ผู้เข้าชมโผล่มา — กลางห้องค่อนไปทางหน้า เห็นของจัดแสดงทั้งหอในภาพเดียว
+export const HALL_SPAWN: [number, number, number] = [0, 0.6, 7]
 
 // ---------------------------------------------------------------------------
 // ช่องจัดแสดง
@@ -191,15 +144,16 @@ function slotsForRoom(room: HallRoom): ExhibitSlot[] {
   return slots
 }
 
-// ลำดับของช่องคือลำดับที่คนในหอถูกวาง: ห้องในสุดก่อน คนแรกในรายการจึงได้ที่ที่
-// ดีที่สุด — แท่นในห้องที่ต้องเดินผ่านหอสมุดทั้งหอไปถึง
-export const EXHIBIT_SLOTS: ExhibitSlot[] = [
-  ...slotsForRoom(ROOM.sanctum),
-  ...slotsForRoom(ROOM.library),
-]
+// ลำดับของช่องคือลำดับที่คนในหอถูกวาง และ slotsForRoom คืนผนังเหนือก่อนเสมอ
+// คนแรกในรายการจึงได้ผนังหลัง ซึ่งเป็นผนังที่หันหน้าเข้าหาคนที่เพิ่งเดินเข้ามา
+export const EXHIBIT_SLOTS: ExhibitSlot[] = slotsForRoom(ROOM.hall)
 
 // ขนาดฐานรูปปั้น (กว้าง = ลึก) ใช้ทั้งตอนวาดและตอนกันไม่ให้เดินทะลุ
 export const PLINTH_SIZE = 1.3
+
+// ยืนใกล้ฐานเท่านี้ถึงจะกด E ดูประวัติได้ กว้างกว่าตัวฐานพอสมควร เพื่อให้เดิน
+// เฉียด ๆ ก็ติด ไม่ต้องเล็งยืนให้ตรงหน้าป้ายพอดี
+export const INSPECT_RANGE = 3
 
 // ฐานรูปปั้นในรูปของสิ่งกีดขวาง สำหรับ N ช่องแรกที่มีคนอยู่จริง
 //
@@ -216,11 +170,11 @@ export function exhibitColliders(count: number): Wall[] {
 }
 
 // ---------------------------------------------------------------------------
-// ของตกแต่ง — สิ่งที่ทำให้สองห้องนี้เป็น "หอสมุด" ไม่ใช่ห้องเปล่าที่มีป้ายติดผนัง
+// ของตกแต่ง — สิ่งที่ทำให้ห้องนี้เป็นหอเกียรติยศ ไม่ใช่ห้องเปล่าที่มีป้ายติดผนัง
 //
-// ใช้ props ชุดเดียวกับดันเจี้ยน (DungeonProps) ตู้หนังสือกับโต๊ะอ่านหนังสือ
-// มาจากด่าน 5 ซึ่งเป็นหอสมุดอยู่แล้ว ส่วนเชิงเทียน คริสตัล และวงรูนคือส่วนที่
-// ทำให้มันเป็นหอสมุด "ศักดิ์สิทธิ์" ไม่ใช่ห้องสมุดเฉย ๆ
+// ใช้ props ชุดเดียวกับดันเจี้ยน (DungeonProps) กลางห้องเว้นโล่งไว้เป็นทางเดิน
+// พรมแดง ของตกแต่งจึงเกาะอยู่ริมและตามมุมเท่านั้น — ห้องเดียวขนาดนี้ไม่มีที่ว่าง
+// ให้ตั้งเกาะกลางห้องโดยไม่บังของจัดแสดงที่ผนังตรงข้าม
 // ---------------------------------------------------------------------------
 
 export type HallDecoration = {
@@ -232,36 +186,24 @@ export type HallDecoration = {
   solid?: number
 }
 
-const LIB = ROOM.library.rect
-const SANC = ROOM.sanctum.rect
+const HALL = ROOM.hall.rect
 
 export const HALL_DECORATIONS: HallDecoration[] = [
-  // ตู้หนังสือตั้งเป็นเกาะกลางหอสมุด สองแถวขนาบทางเดินกลาง ทำให้ห้องกว้าง ๆ
-  // มีอะไรให้เดินอ้อม แทนที่จะเป็นลานโล่งที่เดินตรงจากประตูถึงประตู
-  ...[-6, 0, 6].flatMap((z): HallDecoration[] => [
-    { kind: 'bookshelf', position: [-9, 0, z], rotationY: Math.PI / 2, solid: 1.6 },
-    { kind: 'bookshelf', position: [9, 0, z], rotationY: -Math.PI / 2, solid: 1.6 },
-  ]),
-  // โต๊ะอ่านหนังสือกลางทางเดิน พร้อมตะเกียงของมันเอง
-  { kind: 'desk', position: [0, 0, 2], rotationY: 0, solid: 1.5 },
-  { kind: 'desk', position: [0, 0, 10], rotationY: Math.PI, solid: 1.5 },
+  // เชิงเทียนสี่มุม — มุมห้องเป็นที่ที่ช่องจัดแสดงเว้นไว้อยู่แล้ว (CORNER_MARGIN)
+  // จึงไม่ชนกัน
+  { kind: 'brazier', position: [HALL.xMin + 2, 0, HALL.zMin + 2], color: '#ffcf8a' },
+  { kind: 'brazier', position: [HALL.xMax - 2, 0, HALL.zMin + 2], color: '#ffcf8a' },
+  { kind: 'brazier', position: [HALL.xMin + 2, 0, HALL.zMax - 2], color: '#ffcf8a' },
+  { kind: 'brazier', position: [HALL.xMax - 2, 0, HALL.zMax - 2], color: '#ffcf8a' },
 
-  // เชิงเทียนสี่มุมหอสมุด — มุมห้องเป็นที่ที่ช่องจัดแสดงเว้นไว้อยู่แล้ว
-  // (CORNER_MARGIN) จึงไม่ชนกัน
-  { kind: 'brazier', position: [LIB.xMin + 2, 0, LIB.zMin + 2], color: '#ffcf8a' },
-  { kind: 'brazier', position: [LIB.xMax - 2, 0, LIB.zMin + 2], color: '#ffcf8a' },
-  { kind: 'brazier', position: [LIB.xMin + 2, 0, LIB.zMax - 2], color: '#ffcf8a' },
-  { kind: 'brazier', position: [LIB.xMax - 2, 0, LIB.zMax - 2], color: '#ffcf8a' },
+  // วงรูนกลางห้องกับคริสตัลสองข้าง ไม่มี collider เพราะวงรูนแบนกับพื้น
+  // และคริสตัลอยู่นอกแนวพรม
+  { kind: 'runeCircle', position: [0, 0, 1], color: '#f0c85a' },
+  { kind: 'crystal', position: [-6.5, 0, 1], color: '#ffd98a' },
+  { kind: 'crystal', position: [6.5, 0, 1], color: '#ffd98a' },
 
-  // ตำราลอยได้เหนือทางเดินกลาง ของศักดิ์สิทธิ์ชิ้นแรกที่เห็นตอนเดินเข้ามา
-  { kind: 'tome', position: [0, 0, 6], color: '#f0c85a' },
-
-  // ห้องในสุด: วงรูนกลางห้องกับคริสตัลสองข้าง ไม่มี collider เพราะวงรูนแบนกับพื้น
-  { kind: 'runeCircle', position: [0, 0, (SANC.zMin + SANC.zMax) / 2], color: '#f0c85a' },
-  { kind: 'crystal', position: [-5, 0, (SANC.zMin + SANC.zMax) / 2], color: '#ffd98a' },
-  { kind: 'crystal', position: [5, 0, (SANC.zMin + SANC.zMax) / 2], color: '#ffd98a' },
-  { kind: 'brazier', position: [SANC.xMin + 2, 0, SANC.zMin + 2], color: '#ffe0a0' },
-  { kind: 'brazier', position: [SANC.xMax - 2, 0, SANC.zMin + 2], color: '#ffe0a0' },
+  // ตำราลอยได้เหนือวงรูน ของศักดิ์สิทธิ์ชิ้นแรกที่เห็นตอนเดินเข้ามา
+  { kind: 'tome', position: [0, 0, 1], color: '#f0c85a' },
 ]
 
 // ของตกแต่งที่เดินทะลุไม่ได้ — เทียบเท่า levelColliders() ของฝั่งด่าน
