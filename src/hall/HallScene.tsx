@@ -10,7 +10,7 @@ import { DEFAULT_CHARACTER_CLASS } from '../character/characterOptions'
 import { useGameStore } from '../game/store'
 import { cancelClickMove, clickMoveTarget, setClickMoveTarget } from '../game/clickMove'
 import { findPath } from '../game/pathfind'
-import { Bookshelf, Brazier, Crystal, FloatingTome, ReadingDesk, RuneCircle } from '../game/DungeonProps'
+import { Bookshelf, Brazier, Crystal, FloatingTome, ReadingDesk, RuneCircle, Torch } from '../game/DungeonProps'
 import type { PropProps } from '../game/DungeonProps'
 import type { DecorationKind } from '../game/levels'
 import { Exhibit } from './Exhibit'
@@ -24,6 +24,7 @@ import {
   HALL_SPAWN,
   HALL_WALLS,
   INSPECT_RANGE,
+  PLINTH_SIZE,
   exhibitColliders,
   roomAt,
 } from './hallLayout'
@@ -39,6 +40,7 @@ const HALL_PROPS: Partial<Record<DecorationKind, (props: PropProps) => React.Rea
   crystal: Crystal,
   tome: FloatingTome,
   runeCircle: RuneCircle,
+  torch: Torch,
 }
 
 // ผนังโค้ง เสา ธง คบเพลิง หน้าต่างกระจกสี — สร้างจาก blender/build_hall_backdrop.py
@@ -130,11 +132,19 @@ export function HallScene({
   const lastRoom = useRef<string | null>(null)
   const lastNear = useRef<string | null>(null)
 
-  // ฐานรูปปั้นเท่าจำนวนคนที่มีอยู่จริง (ช่องที่ยังว่างไม่มีอะไรให้ชน) บวกตู้
-  // หนังสือกับโต๊ะที่เดินทะลุไม่ได้ — เทียบเท่า levelColliders() ของฝั่งด่าน
+  // ฐานทุกช่อง ไม่ใช่เฉพาะช่องที่มีคน — ช่องว่างตั้งฐานเปล่าไว้แล้ว (ดูข้างล่าง)
+  // และฐานที่เดินทะลุได้ก็คือฐานที่ไม่ได้เป็นฐาน
+  //
+  // ผลพลอยได้: ทางเดินในหอไม่เปลี่ยนตามจำนวนคนบนหออีกต่อไป คงที่ตลอด ซึ่งตรง
+  // กับที่ hallLayout.test.ts ทดสอบอยู่แล้ว (มันใช้กรณีแย่ที่สุด = ฐานครบทุกช่อง)
   const colliders = useMemo(
-    () => [...HALL_WALLS, ...exhibitColliders(honorees.length), ...DECORATION_COLLIDERS, ...BACKDROP_COLLIDERS],
-    [honorees.length],
+    () => [
+      ...HALL_WALLS,
+      ...exhibitColliders(EXHIBIT_SLOTS.length),
+      ...DECORATION_COLLIDERS,
+      ...BACKDROP_COLLIDERS,
+    ],
+    [],
   )
 
   // เข้ามาใหม่ทุกครั้งเริ่มที่ประตู ไม่ใช่ที่ที่ยืนค้างไว้รอบที่แล้ว
@@ -230,6 +240,18 @@ export function HallScene({
         if (!Prop) return null
         return <Prop key={i} position={deco.position} rotationY={deco.rotationY} color={deco.color} />
       })}
+
+      {/* ช่องที่ยังไม่มีคน — ฐานเปล่า ไม่มีรูปปั้น ไม่มีป้าย
+          ก่อนหน้านี้ช่องว่างคือพื้นเปล่า ทำให้หอที่มีคนสี่คนดูเหมือนหอที่ออกแบบ
+          มาสำหรับสี่คนพอดี ฐานเปล่าบอกว่ายังมีที่ว่างรออยู่ ซึ่งเป็นเรื่องของ
+          หอเกียรติยศโดยตรง แต่ละอันเตี้ยกว่าฐานจริงเล็กน้อยและไม่มีขอบทอง
+          เพื่อไม่ให้แย่งสายตาไปจากคนที่อยู่บนหอจริง ๆ */}
+      {EXHIBIT_SLOTS.slice(honorees.length).map((slot, i) => (
+        <mesh key={`empty-${i}`} position={[slot.position[0], 0.3, slot.position[1]]} receiveShadow>
+          <boxGeometry args={[PLINTH_SIZE, 0.6, PLINTH_SIZE]} />
+          <meshStandardMaterial color="#6d5f45" roughness={0.9} />
+        </mesh>
+      ))}
 
       {/* คนล้นช่อง (หอโตเกินผังที่มี) จะถูกตัดออกตรงนี้ — ดีกว่าเอาไปซ้อนกัน
           อยู่ที่ช่องสุดท้ายจนอ่านไม่ออกว่าใครเป็นใคร ตัวนับข้างนอก canvas

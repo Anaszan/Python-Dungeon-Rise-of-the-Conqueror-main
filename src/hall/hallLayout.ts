@@ -188,7 +188,56 @@ export type HallDecoration = {
 
 const HALL = ROOM.hall.rect
 
+// คบไฟติดผนัง วางไว้ "ระหว่าง" ช่องจัดแสดงสองช่องที่ติดกันบนผนังเดียวกัน
+//
+// คำนวณจาก EXHIBIT_SLOTS แทนที่จะพิมพ์พิกัดไว้ ด้วยเหตุผลเดียวกับที่ช่องจัดแสดง
+// คำนวณจากขนาดห้อง: แก้ขนาดห้องหรือระยะห่างช่องเมื่อไหร่ คบไฟขยับตามเอง ไม่มี
+// วันหลุดไปอยู่กลางป้ายหรือซ้อนกันเอง
+//
+// ผลทางภาพคือห้องสว่างเป็นจังหวะ แทนที่จะสว่างเท่ากันทั้งห้องจาก ambient อย่างเดียว
+// — แต่ละป้ายได้เงาและไฮไลต์ของตัวเองจากคบไฟที่ขนาบอยู่
+//
+// ยกเว้นผนังเหนือ: ฉากหลัง HallBackdrop.glb มีเสาอยู่ที่ x = -15..15 ทุก 5 หน่วย
+// ซึ่งตกตรงจุดกึ่งกลางระหว่างช่องจัดแสดงพอดี คบไฟที่นั่นจะจมอยู่ในเสา
+// (เสาทำหน้าที่คั่นช่องแทนอยู่แล้ว)
+function wallTorches(): HallDecoration[] {
+  const out: HallDecoration[] = []
+  // จัดกลุ่มตามทิศที่หัน = ตามผนัง ไล่ดูช่องที่ติดกันใน EXHIBIT_SLOTS ตรง ๆ
+  // ไม่ได้ เพราะลำดับในนั้นสลับเหนือ/ใต้ทุกคู่ (slotsForRoom วนทีละ x แล้ว push
+  // ทั้งสองผนัง) ช่องที่อยู่ติดกันในอาร์เรย์จึงแทบไม่เคยอยู่ผนังเดียวกัน
+  const byWall = new Map<number, ExhibitSlot[]>()
+  for (const slot of EXHIBIT_SLOTS) {
+    // ผนังเหนือมีเสาของฉากหลังคั่นช่องอยู่แล้ว
+    if (slot.rotationY === 0) continue
+    const group = byWall.get(slot.rotationY)
+    if (group) group.push(slot)
+    else byWall.set(slot.rotationY, [slot])
+  }
+
+  // ถอยจากแนวฐานเข้าไปชิดผนัง — ฐานอยู่ห่างผนัง WALL_OFFSET และคบไฟเป็นของ
+  // ที่แขวนบนผนัง ไม่ใช่ของที่ตั้งบนพื้น
+  const back = WALL_OFFSET - 0.4
+
+  for (const [rotationY, group] of byWall) {
+    // ผนังเหนือ/ใต้เรียงตามแกน x ผนังตะวันตก/ตะวันออกเรียงตามแกน z
+    const alongX = Math.abs(Math.sin(rotationY)) < 0.5
+    group.sort((a, b) => (alongX ? a.position[0] - b.position[0] : a.position[1] - b.position[1]))
+    for (let i = 1; i < group.length; i++) {
+      const midX = (group[i - 1].position[0] + group[i].position[0]) / 2
+      const midZ = (group[i - 1].position[1] + group[i].position[1]) / 2
+      out.push({
+        kind: 'torch',
+        position: [midX - Math.sin(rotationY) * back, 0, midZ - Math.cos(rotationY) * back],
+        color: '#ffb457',
+      })
+    }
+  }
+  return out
+}
+
 export const HALL_DECORATIONS: HallDecoration[] = [
+  ...wallTorches(),
+
   // เชิงเทียนสี่มุม — มุมห้องเป็นที่ที่ช่องจัดแสดงเว้นไว้อยู่แล้ว (CORNER_MARGIN)
   // จึงไม่ชนกัน
   { kind: 'brazier', position: [HALL.xMin + 2, 0, HALL.zMin + 2], color: '#ffcf8a' },
