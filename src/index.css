@@ -2827,13 +2827,24 @@ canvas {
   border: 1px solid var(--gold);
   background: rgba(0, 0, 0, 0.72);
   color: var(--gold-bright);
+  font: inherit;
   font-size: 14px;
   font-weight: 600;
   white-space: nowrap;
   max-width: calc(100vw - 32px);
   overflow: hidden;
   text-overflow: ellipsis;
-  pointer-events: none;
+  cursor: pointer;
+}
+
+/* จอยสติ๊กของดันเจี้ยนใช้ได้ในหอด้วย — useWalker อ่าน touchMoveState ตัวเดียวกัน
+   ทั้งสองฉาก และตัวละครในด่านถูกหยุดไว้ด้วย store.hallOpen อยู่แล้ว ที่ขาดคือ
+   ชั้นซ้อน: หอเปิดที่ z-index 70 ทับจอยสติ๊กที่ 50 จนกดไม่ได้
+   bottom เขียนซ้ำเพราะแผงสู้ (.target-panel) ที่ค้างอยู่หลังหอดันจอยขึ้นไปกลางจอ
+   ซึ่งไม่เกี่ยวกับหอเลย */
+body:has(.hall-overlay) .touch-joystick-base {
+  z-index: 80;
+  bottom: calc(24px + env(safe-area-inset-bottom));
 }
 
 .hall-key {
@@ -3704,8 +3715,28 @@ canvas {
     line-height: 1.6;
   }
 
+  /* จอยสติ๊กกินมุมซ้ายล่างสูงถึง 128px (24px + ฐาน 104px) ส่วนคำใบ้กับปุ่ม
+     "ดูประวัติ" อยู่กลางจอล่างและกว้างเกือบเต็มจอบนมือถือ สองอันนั้นจึงถอยขึ้นมา
+     เหนือจอยสติ๊ก ไม่ใช่ซ้อนทับ — ปุ่มที่ถูกจอยสติ๊กทับคือปุ่มที่กดไม่ได้ */
+  .hall-hint,
+  .hall-prompt {
+    bottom: calc(136px + env(safe-area-inset-bottom));
+  }
+
+  /* ชื่อคนยาว ๆ ดันปุ่มเกินความกว้างจอ บนมือถือยอมให้ตัดสองบรรทัดแทน */
+  .hall-prompt {
+    white-space: normal;
+    text-align: left;
+    font-size: 13px;
+  }
+
   .hall-title {
     font-size: 17px;
+  }
+
+  /* ปุ่มออกสูง ~37px บนเดสก์ท็อป ซึ่งต่ำกว่าเป้านิ้วโป้ง 44px */
+  .hall-exit {
+    padding: 11px 16px;
   }
 
   .hall-notice-corner {
