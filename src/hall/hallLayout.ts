@@ -214,6 +214,23 @@ export const DECORATION_COLLIDERS: Wall[] = HALL_DECORATIONS.filter((d) => d.sol
   depth: d.solid!,
 }))
 
+// ---------------------------------------------------------------------------
+// ฉากหลังผนังเหนือ (public/models/hall/HallBackdrop.glb จาก
+// blender/build_hall_backdrop.py) — เสาเจ็ดต้นคั่นระหว่างช่องจัดแสดง
+// ตัวเลขต้องตรงกับ PILLAR_XS / BASE_W / WALL_Y ในสคริปต์ Blender
+// ฐานเสายื่นจากผนังเข้ามา 1.2 หน่วย เดินทะลุได้ถ้าไม่กันไว้ตรงนี้
+// ---------------------------------------------------------------------------
+export const BACKDROP_PILLAR_XS = [-15, -10, -5, 0, 5, 10, 15]
+const PILLAR_BASE = 1.2
+const BACKDROP_WALL_Z = -7.9
+
+export const BACKDROP_COLLIDERS: Wall[] = BACKDROP_PILLAR_XS.map((x) => ({
+  x,
+  z: BACKDROP_WALL_Z + PILLAR_BASE / 2,
+  width: PILLAR_BASE,
+  depth: PILLAR_BASE,
+}))
+
 // ห้องที่จุด (x, z) อยู่ — ใช้บอกชื่อห้องที่กำลังเดินอยู่
 export function roomAt(x: number, z: number): HallRoom | null {
   return (

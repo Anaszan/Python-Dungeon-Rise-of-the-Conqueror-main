@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useRef } from 'react'
+import { Suspense, useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
-import { Sparkles } from '@react-three/drei'
+import { Sparkles, useGLTF } from '@react-three/drei'
 import * as THREE from 'three'
 import { Ground } from '../game/Ground'
 import { IsoCamera } from '../game/IsoCamera'
@@ -16,6 +16,7 @@ import type { DecorationKind } from '../game/levels'
 import { Exhibit } from './Exhibit'
 import { HALL_THEME } from './hallTheme'
 import {
+  BACKDROP_COLLIDERS,
   DECORATION_COLLIDERS,
   EXHIBIT_SLOTS,
   HALL_DECORATIONS,
@@ -38,6 +39,15 @@ const HALL_PROPS: Partial<Record<DecorationKind, (props: PropProps) => React.Rea
   crystal: Crystal,
   tome: FloatingTome,
   runeCircle: RuneCircle,
+}
+
+// ผนังโค้ง เสา ธง คบเพลิง หน้าต่างกระจกสี — สร้างจาก blender/build_hall_backdrop.py
+// วางที่ศูนย์กลางได้เลยเพราะสคริปต์สร้างไว้ในพิกัดเกมแล้ว
+const BACKDROP_URL = '/models/hall/HallBackdrop.glb'
+
+function HallBackdrop() {
+  const { scene } = useGLTF(BACKDROP_URL)
+  return <primitive object={scene} />
 }
 
 // ผู้เข้าชม — ตัวละครของผู้เล่นเอง เดินด้วยกลไกเดียวกับในดันเจี้ยน (useWalker)
@@ -123,7 +133,7 @@ export function HallScene({
   // ฐานรูปปั้นเท่าจำนวนคนที่มีอยู่จริง (ช่องที่ยังว่างไม่มีอะไรให้ชน) บวกตู้
   // หนังสือกับโต๊ะที่เดินทะลุไม่ได้ — เทียบเท่า levelColliders() ของฝั่งด่าน
   const colliders = useMemo(
-    () => [...HALL_WALLS, ...exhibitColliders(honorees.length), ...DECORATION_COLLIDERS],
+    () => [...HALL_WALLS, ...exhibitColliders(honorees.length), ...DECORATION_COLLIDERS, ...BACKDROP_COLLIDERS],
     [honorees.length],
   )
 
@@ -196,6 +206,11 @@ export function HallScene({
           onSelect(null)
         }}
       />
+      {/* fallback ว่าง: ห้องเดินได้ตั้งแต่ก่อนฉากหลังโหลดเสร็จ */}
+      <Suspense fallback={null}>
+        <HallBackdrop />
+      </Suspense>
+
       {/* พรมแดงกลางห้อง ยกพื้นขึ้นมานิดเดียวให้ไม่ z-fight กับพื้นไม้ ไม่ใช่
           สิ่งกีดขวาง เดินทับได้ตามปกติ */}
       <mesh position={[0, 0.02, 1]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>

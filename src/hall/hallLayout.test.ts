@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  BACKDROP_COLLIDERS,
   DECORATION_COLLIDERS,
   EXHIBIT_SLOTS,
   HALL_DECORATIONS,
@@ -21,7 +22,12 @@ const [spawnX, , spawnZ] = HALL_SPAWN
 // ผู้เข้าชมเดินชนฐานรูปปั้นและตู้หนังสือได้เหมือนเดินชนกำแพง ทุกการทดสอบเรื่อง
 // การเดินจึงต้องนับทั้งสองอย่างไปด้วย ไม่งั้นจะได้คำตอบของหอที่ว่างเปล่า —
 // และกรณีที่แย่ที่สุด (ป้ายทุกช่องมีคน) คือกรณีที่ต้องผ่าน
-const FULL = [...HALL_WALLS, ...exhibitColliders(EXHIBIT_SLOTS.length), ...DECORATION_COLLIDERS]
+const FULL = [
+  ...HALL_WALLS,
+  ...exhibitColliders(EXHIBIT_SLOTS.length),
+  ...DECORATION_COLLIDERS,
+  ...BACKDROP_COLLIDERS,
+]
 
 describe('ผังหอเชิดชูเกียรติ', () => {
   it('ให้ผู้เข้าชมยืนที่จุดเริ่มต้นได้', () => {
@@ -108,6 +114,19 @@ describe('ผังหอเชิดชูเกียรติ', () => {
       const width = room.rect.xMax - room.rect.xMin
       const depth = room.rect.zMax - room.rect.zMin
       expect(Math.min(width, depth), `${room.name} แคบเกินไป`).toBeGreaterThanOrEqual(16)
+    }
+  })
+
+  it('ไม่ให้เสาของฉากหลังทับฐานรูปปั้น', () => {
+    // เสาในโมเดล Blender ตั้งคั่นระหว่างช่อง ถ้าผังช่องเปลี่ยนแล้วเสาไม่ขยับตาม
+    // เสาจะงอกออกมาจากกลางรูปปั้น
+    const plinths = exhibitColliders(EXHIBIT_SLOTS.length)
+    for (const p of BACKDROP_COLLIDERS) {
+      for (const s of plinths) {
+        const overlap =
+          Math.abs(p.x - s.x) < (p.width + s.width) / 2 && Math.abs(p.z - s.z) < (p.depth + s.depth) / 2
+        expect(overlap, `เสาที่ x = ${p.x} ทับฐานที่ (${s.x}, ${s.z})`).toBe(false)
+      }
     }
   })
 })
