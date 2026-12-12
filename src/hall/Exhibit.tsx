@@ -18,8 +18,9 @@ const STATUE_SCALE = 0.62
 const STATUE_Y = PLINTH_TOP - MODEL_FEET_Y * STATUE_SCALE
 const GLASS_SIZE = PLINTH_SIZE - 0.12
 const GLASS_HEIGHT = 1.15
-// ป้ายลอยขยาย 20% เมื่อเดินเข้ามาใกล้ (ช่องที่ใกล้ที่สุดในระยะกด E)
-const NEAR_SCALE = 1.2
+// ป้ายลอยขยาย 75% เมื่อเดินเข้ามาใกล้ (ช่องที่ใกล้ที่สุดในระยะกด E)
+const NEAR_SCALE = 1.75
+const LABEL_HEIGHT = 0.9
 
 // ป้ายวาดลงบน <canvas> แล้วเอาไปแปะเป็นเท็กซ์เจอร์ แทนที่จะใช้ตัวหนังสือ 3 มิติ
 // ของ drei — เหตุผลเดียวคือภาษาไทย: <Text> ของ drei ใช้ฟอนต์ที่มันแพ็กมาเอง
@@ -162,6 +163,8 @@ export function Exhibit({
       const goal = nearRef.current === honoree.id ? NEAR_SCALE : 1
       const s = THREE.MathUtils.damp(label.current.scale.x, goal, 8, delta)
       label.current.scale.setScalar(s)
+      // ขยายขึ้นด้านบนอย่างเดียว ขอบล่างอยู่ที่เดิม ไม่งั้นป้ายจะจมลงไปในตู้กระจก
+      label.current.position.y = (LABEL_HEIGHT / 2) * (s - 1)
     }
   })
 
@@ -205,18 +208,12 @@ export function Exhibit({
         {/* เส้นขอบบาง ๆ ให้รู้ว่ามีกระจก — กระจกใสล้วนจะมองไม่เห็นเลย */}
         <Edges color="#ffffff" transparent opacity={0.45} />
       </mesh>
-      {/* กรอบทองบนฝาตู้ */}
-      <mesh position={[0, PLINTH_TOP + GLASS_HEIGHT, 0]}>
-        <boxGeometry args={[GLASS_SIZE + 0.06, 0.05, GLASS_SIZE + 0.06]} />
-        <meshStandardMaterial color="#f0c85a" metalness={0.6} roughness={0.35} />
-      </mesh>
-
       {/* ป้ายข้อมูลลอยเหนือตู้ — แสดงตลอด ไม่ต้องคลิก
           <Billboard> ทำให้มันหันเข้าหากล้องเสมอ เพราะช่องจัดแสดงหันไปคนละทาง
           ตามผนัง และอยู่นอกกลุ่มที่หมุน (statue) ไม่งั้นป้ายจะหมุนหนีไปด้วย */}
       <Billboard position={[0, PLINTH_TOP + GLASS_HEIGHT + 0.6, 0]}>
         <mesh ref={label} renderOrder={2}>
-          <planeGeometry args={[1.6, 0.9]} />
+          <planeGeometry args={[1.6, LABEL_HEIGHT]} />
           <meshBasicMaterial map={texture} transparent depthWrite={false} toneMapped={false} />
         </mesh>
       </Billboard>
