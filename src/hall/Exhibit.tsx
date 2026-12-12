@@ -19,7 +19,7 @@ const STATUE_Y = PLINTH_TOP - MODEL_FEET_Y * STATUE_SCALE
 const GLASS_SIZE = PLINTH_SIZE - 0.12
 const GLASS_HEIGHT = 1.15
 // ป้ายลอยขยาย 75% เมื่อเดินเข้ามาใกล้ (ช่องที่ใกล้ที่สุดในระยะกด E)
-const NEAR_SCALE = 1.75
+const NEAR_SCALE = 2.35
 const LABEL_HEIGHT = 0.9
 
 // ป้ายวาดลงบน <canvas> แล้วเอาไปแปะเป็นเท็กซ์เจอร์ แทนที่จะใช้ตัวหนังสือ 3 มิติ
