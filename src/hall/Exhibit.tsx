@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
-import { Billboard } from '@react-three/drei'
+import { Billboard, Edges } from '@react-three/drei'
 import * as THREE from 'three'
 import { CharacterModel, MODEL_FEET_Y } from '../character/CharacterModel'
 import { DEFAULT_CHARACTER_CLASS, DEFAULT_GENDER } from '../character/characterOptions'
@@ -18,6 +18,8 @@ const STATUE_SCALE = 0.62
 const STATUE_Y = PLINTH_TOP - MODEL_FEET_Y * STATUE_SCALE
 const GLASS_SIZE = PLINTH_SIZE - 0.12
 const GLASS_HEIGHT = 1.15
+// ป้ายลอยขยาย 20% เมื่อเดินเข้ามาใกล้ (ช่องที่ใกล้ที่สุดในระยะกด E)
+const NEAR_SCALE = 1.2
 
 // ป้ายวาดลงบน <canvas> แล้วเอาไปแปะเป็นเท็กซ์เจอร์ แทนที่จะใช้ตัวหนังสือ 3 มิติ
 // ของ drei — เหตุผลเดียวคือภาษาไทย: <Text> ของ drei ใช้ฟอนต์ที่มันแพ็กมาเอง
@@ -133,11 +135,14 @@ export function Exhibit({
   honoree,
   slot,
   selected,
+  nearRef,
   onSelect,
 }: {
   honoree: Honoree
   slot: ExhibitSlot
   selected: boolean
+  // id ของช่องที่ผู้เล่นยืนใกล้ที่สุด อ่านจาก ref ทุกเฟรม ไม่ผ่าน React state
+  nearRef: React.RefObject<string | null>
   onSelect: () => void
 }) {
   const texture = useCanvasTexture(
@@ -147,11 +152,17 @@ export function Exhibit({
     [honoree],
   )
   const statue = useRef<THREE.Group>(null)
+  const label = useRef<THREE.Mesh>(null)
   const [x, z] = slot.position
 
   // รูปปั้นหมุนช้า ๆ เหมือนของจัดแสดงในตู้กระจก และหมุนเร็วขึ้นนิดหน่อยตอนถูกเลือก
   useFrame((_, delta) => {
     if (statue.current) statue.current.rotation.y += delta * (selected ? 0.6 : 0.25)
+    if (label.current) {
+      const goal = nearRef.current === honoree.id ? NEAR_SCALE : 1
+      const s = THREE.MathUtils.damp(label.current.scale.x, goal, 8, delta)
+      label.current.scale.setScalar(s)
+    }
   })
 
   return (
@@ -182,15 +193,17 @@ export function Exhibit({
       <mesh position={[0, PLINTH_TOP + GLASS_HEIGHT / 2, 0]} renderOrder={1}>
         <boxGeometry args={[GLASS_SIZE, GLASS_HEIGHT, GLASS_SIZE]} />
         <meshPhysicalMaterial
-          color="#cfe8ff"
+          color="#ffffff"
           transparent
-          opacity={0.14}
-          roughness={0.05}
+          opacity={0.06}
+          roughness={0}
           metalness={0}
           clearcoat={1}
           side={THREE.DoubleSide}
           depthWrite={false}
         />
+        {/* เส้นขอบบาง ๆ ให้รู้ว่ามีกระจก — กระจกใสล้วนจะมองไม่เห็นเลย */}
+        <Edges color="#ffffff" transparent opacity={0.45} />
       </mesh>
       {/* กรอบทองบนฝาตู้ */}
       <mesh position={[0, PLINTH_TOP + GLASS_HEIGHT, 0]}>
@@ -202,7 +215,7 @@ export function Exhibit({
           <Billboard> ทำให้มันหันเข้าหากล้องเสมอ เพราะช่องจัดแสดงหันไปคนละทาง
           ตามผนัง และอยู่นอกกลุ่มที่หมุน (statue) ไม่งั้นป้ายจะหมุนหนีไปด้วย */}
       <Billboard position={[0, PLINTH_TOP + GLASS_HEIGHT + 0.6, 0]}>
-        <mesh renderOrder={2}>
+        <mesh ref={label} renderOrder={2}>
           <planeGeometry args={[1.6, 0.9]} />
           <meshBasicMaterial map={texture} transparent depthWrite={false} toneMapped={false} />
         </mesh>

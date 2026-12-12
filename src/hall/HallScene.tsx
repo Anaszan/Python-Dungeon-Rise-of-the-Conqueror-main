@@ -262,6 +262,7 @@ export function HallScene({
           honoree={honoree}
           slot={EXHIBIT_SLOTS[i]}
           selected={selectedId === honoree.id}
+          nearRef={lastNear}
           onSelect={() => onSelect(honoree.id)}
         />
       ))}
