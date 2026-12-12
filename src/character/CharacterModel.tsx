@@ -28,7 +28,7 @@ export type CharacterAppearance = {
 // into, matching the old single-capsule model so ground contact / camera
 // framing in Player.tsx need no retuning.
 const MODEL_HEIGHT = 1.3
-const MODEL_FEET_Y = -0.65
+export const MODEL_FEET_Y = -0.65
 
 // Where a weapon goes in the rig. The values are the local transform of the
 // sword that ships parented to the right hand inside HoodedAdventurer.glb —

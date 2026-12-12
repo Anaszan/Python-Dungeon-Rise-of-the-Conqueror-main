@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { Billboard } from '@react-three/drei'
 import * as THREE from 'three'
-import { CharacterModel } from '../character/CharacterModel'
+import { CharacterModel, MODEL_FEET_Y } from '../character/CharacterModel'
 import { DEFAULT_CHARACTER_CLASS, DEFAULT_GENDER } from '../character/characterOptions'
 import { startedOnCanvas } from '../game/pointerSource'
 import { PLINTH_SIZE, type ExhibitSlot } from './hallLayout'
@@ -10,6 +10,14 @@ import type { Honoree } from './honorees'
 
 const PLAQUE_WIDTH = 512
 const PLAQUE_HEIGHT = 288
+
+const PLINTH_TOP = 0.75
+const STATUE_SCALE = 0.62
+// CharacterModel วางเท้าไว้ที่ MODEL_FEET_Y (ต่ำกว่าจุดกำเนิด) ยกกลุ่มขึ้นเท่านั้น
+// เท้าจึงแตะผิวฐานพอดี ไม่จมลงไปในฐาน
+const STATUE_Y = PLINTH_TOP - MODEL_FEET_Y * STATUE_SCALE
+const GLASS_SIZE = PLINTH_SIZE - 0.12
+const GLASS_HEIGHT = 1.15
 
 // ป้ายวาดลงบน <canvas> แล้วเอาไปแปะเป็นเท็กซ์เจอร์ แทนที่จะใช้ตัวหนังสือ 3 มิติ
 // ของ drei — เหตุผลเดียวคือภาษาไทย: <Text> ของ drei ใช้ฟอนต์ที่มันแพ็กมาเอง
@@ -79,44 +87,6 @@ function drawPlaque(ctx: CanvasRenderingContext2D, honoree: Honoree) {
   }
 }
 
-const BANNER_WIDTH = 512
-const BANNER_HEIGHT = 128
-
-// ป้ายชื่อที่ลอยอยู่เหนือหัวรูปปั้น — อ่านได้จากกลางห้องโดยไม่ต้องเดินไปถึงป้าย
-// ใหญ่ที่ผนัง พื้นหลังโปร่งเกือบหมด เหลือแค่แถบมนจาง ๆ ให้ตัวอักษรมีอะไรรอง
-function drawBanner(ctx: CanvasRenderingContext2D, honoree: Honoree) {
-  const W = BANNER_WIDTH
-  const H = BANNER_HEIGHT
-  ctx.clearRect(0, 0, W, H)
-
-  const r = H / 2
-  ctx.beginPath()
-  ctx.moveTo(r, 4)
-  ctx.lineTo(W - r, 4)
-  ctx.arc(W - r, H / 2, r - 4, -Math.PI / 2, Math.PI / 2)
-  ctx.lineTo(r, H - 4)
-  ctx.arc(r, H / 2, r - 4, Math.PI / 2, -Math.PI / 2)
-  ctx.closePath()
-  ctx.fillStyle = 'rgba(18, 12, 5, 0.78)'
-  ctx.fill()
-  ctx.strokeStyle = '#f0c85a'
-  ctx.lineWidth = 3
-  ctx.stroke()
-
-  ctx.textAlign = 'center'
-  ctx.textBaseline = 'middle'
-  ctx.fillStyle = '#ffe9b8'
-  let size = 52
-  const font = () => `700 ${size}px "Noto Sans Thai", "Segoe UI", sans-serif`
-  ctx.font = font()
-  // ย่อลงถ้าชื่อยาวเกินแถบ ดีกว่าปล่อยให้ตัวอักษรวิ่งออกนอกขอบทอง
-  while (ctx.measureText(honoree.displayName).width > W - 70 && size > 20) {
-    size -= 2
-    ctx.font = font()
-  }
-  ctx.fillText(honoree.displayName, W / 2, H / 2 + 2)
-}
-
 function useCanvasTexture(
   draw: (ctx: CanvasRenderingContext2D) => void,
   width: number,
@@ -176,12 +146,6 @@ export function Exhibit({
     PLAQUE_HEIGHT,
     [honoree],
   )
-  const banner = useCanvasTexture(
-    (ctx) => drawBanner(ctx, honoree),
-    BANNER_WIDTH,
-    BANNER_HEIGHT,
-    [honoree],
-  )
   const statue = useRef<THREE.Group>(null)
   const [x, z] = slot.position
 
@@ -203,7 +167,7 @@ export function Exhibit({
       </mesh>
 
       {/* รูปปั้นตัวละคร เล็กกว่าตัวจริงเพื่อให้ยังเห็นป้ายด้านหลัง */}
-      <group ref={statue} position={[0, 0.75, 0]} scale={0.62}>
+      <group ref={statue} position={[0, STATUE_Y, 0]} scale={STATUE_SCALE}>
         <CharacterModel
           appearance={{
             characterClass: honoree.characterClass ?? DEFAULT_CHARACTER_CLASS,
@@ -214,17 +178,33 @@ export function Exhibit({
         />
       </group>
 
-      {/* ป้ายชื่อลอยเหนือหัวรูปปั้น — อ่านได้จากกลางห้องโดยไม่ต้องเดินไปถึง
-          ป้ายใหญ่ที่ผนัง
-          <Billboard> ทำให้มันหันเข้าหากล้องเสมอ ซึ่งจำเป็นเพราะช่องจัดแสดงหัน
-          ไปคนละทางตามผนังที่มันติดอยู่ ป้ายที่หันตามฐานจะอ่านไม่ออกทันทีที่
-          เดินเลยไปอีกฝั่งของห้อง
-          อยู่นอกกลุ่มที่หมุน (statue) เพราะชื่อที่หมุนหนีไปพร้อมรูปปั้นก็คือ
-          ชื่อที่อ่านได้เป็นช่วง ๆ */}
-      <Billboard position={[0, 2.5, 0]}>
-        <mesh>
-          <planeGeometry args={[1.9, 0.48]} />
-          <meshBasicMaterial map={banner} transparent depthWrite={false} toneMapped={false} />
+      {/* ตู้กระจกครอบรูปปั้น — โปร่งใส ไม่เขียน depth จะได้ไม่บังรูปปั้นข้างใน */}
+      <mesh position={[0, PLINTH_TOP + GLASS_HEIGHT / 2, 0]} renderOrder={1}>
+        <boxGeometry args={[GLASS_SIZE, GLASS_HEIGHT, GLASS_SIZE]} />
+        <meshPhysicalMaterial
+          color="#cfe8ff"
+          transparent
+          opacity={0.14}
+          roughness={0.05}
+          metalness={0}
+          clearcoat={1}
+          side={THREE.DoubleSide}
+          depthWrite={false}
+        />
+      </mesh>
+      {/* กรอบทองบนฝาตู้ */}
+      <mesh position={[0, PLINTH_TOP + GLASS_HEIGHT, 0]}>
+        <boxGeometry args={[GLASS_SIZE + 0.06, 0.05, GLASS_SIZE + 0.06]} />
+        <meshStandardMaterial color="#f0c85a" metalness={0.6} roughness={0.35} />
+      </mesh>
+
+      {/* ป้ายข้อมูลลอยเหนือตู้ — แสดงตลอด ไม่ต้องคลิก
+          <Billboard> ทำให้มันหันเข้าหากล้องเสมอ เพราะช่องจัดแสดงหันไปคนละทาง
+          ตามผนัง และอยู่นอกกลุ่มที่หมุน (statue) ไม่งั้นป้ายจะหมุนหนีไปด้วย */}
+      <Billboard position={[0, PLINTH_TOP + GLASS_HEIGHT + 0.6, 0]}>
+        <mesh renderOrder={2}>
+          <planeGeometry args={[1.6, 0.9]} />
+          <meshBasicMaterial map={texture} transparent depthWrite={false} toneMapped={false} />
         </mesh>
       </Billboard>
 
