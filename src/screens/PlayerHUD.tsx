@@ -9,13 +9,16 @@ export function PlayerHUD() {
 
   return (
     <div className="player-hud">
-      {characterName && <div className="player-hud-name">{characterName}</div>}
-      <div className="player-hp-track">
-        <div className="player-hp-fill" style={{ width: `${pct}%` }} />
-      </div>
-      <div className="player-hud-labels">
-        <span>HP {playerHp}/{PLAYER_MAX_HP}</span>
-        <span>ดาเมจ {attackPower}</span>
+      <img className="player-hud-uni" src="/rmutsv-logo.png" alt="ตรามหาวิทยาลัยเทคโนโลยีราชมงคลศรีวิชัย" />
+      <div className="player-hud-body">
+        {characterName && <div className="player-hud-name">{characterName}</div>}
+        <div className="player-hp-track">
+          <div className="player-hp-fill" style={{ width: `${pct}%` }} />
+        </div>
+        <div className="player-hud-labels">
+          <span>HP {playerHp}/{PLAYER_MAX_HP}</span>
+          <span>ดาเมจ {attackPower}</span>
+        </div>
       </div>
     </div>
   )

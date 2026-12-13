@@ -123,6 +123,7 @@ function App() {
   // from the chapter intro works too, and so the panel survives the remount
   // that changing level causes.
   let showAdminTools = false
+  let inDungeon = false
 
   if (passwordRecovery) {
     // Overrides every other screen: the user got here via the "reset
@@ -214,6 +215,7 @@ function App() {
     )
     showSoundToggle = true
     showAdminTools = true
+    inDungeon = true
   }
 
   return (
@@ -222,9 +224,10 @@ function App() {
       {content}
       {/* ทับทุกหน้าจอตอนเปิดครั้งแรก ข้างใต้โหลด landing/auth ไปพร้อมกัน */}
       {!splashDone && <SplashScreen onDone={() => setSplashDone(true)} />}
-      {/* ตรามหาวิทยาลัยมุมล่างกลาง ทุกหน้าหลัง landing (landing มีตราในแถบบนอยู่แล้ว)
-          z-index ต่ำกว่า overlay ทั้งหมด และไม่รับคลิก จะได้ไม่บังปุ่มเกม */}
-      {splashDone && pastLanding && (
+      {/* ตรามหาวิทยาลัยมุมขวาบน ทุกหน้าหลัง landing ยกเว้นในดันเจี้ยน
+          (landing มีตราในแถบบน ดันเจี้ยนมีตราในการ์ด HUD — มุมขวาบนตรงนั้นเป็นของปุ่มเกม)
+          ไม่รับคลิก จะได้ไม่บังปุ่มของหน้า */}
+      {splashDone && pastLanding && !inDungeon && (
         <div className="uni-badge" aria-hidden="true">
           <img src="/rmutsv-logo.png" alt="" />
           <span>มหาวิทยาลัยเทคโนโลยีราชมงคลศรีวิชัย</span>
