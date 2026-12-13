@@ -20,6 +20,8 @@ export function LevelBanner() {
 
   return (
     <div className="level-banner">
+      {/* ตรามหาวิทยาลัยลอยชิดซ้ายของป้าย ตามป้ายไปทุกขนาดจอ (ดู .level-banner-uni) */}
+      <img className="level-banner-uni" src="/rmutsv-logo.png" alt="ตรามหาวิทยาลัยเทคโนโลยีราชมงคลศรีวิชัย" />
       <span className="level-banner-name">
         ด่าน {currentLevel}: {levelData.name}
       </span>

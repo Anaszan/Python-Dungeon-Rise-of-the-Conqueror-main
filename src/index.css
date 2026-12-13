@@ -3896,20 +3896,17 @@ body:has(.hall-overlay) .touch-joystick-base {
   color: var(--parchment-dim);
 }
 
-/* ตรามหาวิทยาลัยในการ์ด HUD (ในดันเจี้ยน) — ความกว้างการ์ดเท่าเดิม ตราแบ่งพื้นที่จากแถบ HP */
-.player-hud {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-.player-hud-uni {
-  height: 52px;
+/* ตรามหาวิทยาลัยในดันเจี้ยน: ลอยอยู่ซ้ายของป้ายด่าน (ป้ายอยู่กลางจอ ฝั่งซ้ายของมันว่าง) */
+.level-banner-uni {
+  position: absolute;
+  top: 50%;
+  right: 100%;
+  margin-right: 14px;
+  transform: translateY(-50%);
+  height: 48px;
   width: auto;
-  flex-shrink: 0;
-}
-.player-hud-body {
-  flex: 1;
-  min-width: 0;
+  filter: drop-shadow(0 0 6px rgba(240, 200, 90, 0.3));
+  pointer-events: none;
 }
 
 /* ตรามหาวิทยาลัยมุมขวาบน หน้าอื่น ๆ หลัง landing */
@@ -3944,13 +3941,8 @@ body:has(.hall-overlay) .touch-joystick-base {
   .uni-badge span {
     display: none;
   }
-  .player-hud {
-    gap: 6px;
-  }
-  .player-hud-uni {
-    height: 38px;
-  }
-  .player-hud-labels {
-    font-size: 11px;
+  .level-banner-uni {
+    height: 34px;
+    margin-right: 8px;
   }
 }
