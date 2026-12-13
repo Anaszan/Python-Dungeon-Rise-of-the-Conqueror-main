@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { Canvas } from '@react-three/fiber'
 import { GameScene } from './game/GameScene'
 import { LandingPage } from './screens/LandingPage'
+import { SplashScreen, splashAlreadySeen } from './screens/SplashScreen'
 import { StoryIntro } from './screens/StoryIntro'
 import { LoginScreen } from './screens/LoginScreen'
 import { ResetPasswordScreen } from './screens/ResetPasswordScreen'
@@ -35,6 +36,7 @@ import { loadSave } from './game/persistence'
 import { LESSONS } from './game/lessons'
 
 function App() {
+  const [splashDone, setSplashDone] = useState(splashAlreadySeen)
   const [pastLanding, setPastLanding] = useState(false)
   const [pastIntro, setPastIntro] = useState(false)
   const [chapterIntroSeenFor, setChapterIntroSeenFor] = useState<number | null>(null)
@@ -218,6 +220,8 @@ function App() {
     <>
       {playMenuMusic && <MenuAudio />}
       {content}
+      {/* ทับทุกหน้าจอตอนเปิดครั้งแรก ข้างใต้โหลด landing/auth ไปพร้อมกัน */}
+      {!splashDone && <SplashScreen onDone={() => setSplashDone(true)} />}
       {showSoundToggle && <SoundToggle />}
       {showAdminTools && (
         <>

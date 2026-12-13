@@ -50,6 +50,14 @@ export function LandingPage({ loading, onEnter }: { loading: boolean; onEnter: (
           </div>
         </div>
       </section>
+
+      <footer className="landing-footer">
+        <img className="landing-footer-logo" src="/rmutsv-logo.png" alt="ตรามหาวิทยาลัยเทคโนโลยีราชมงคลศรีวิชัย" />
+        <div>
+          <p className="landing-footer-title">โครงงานปริญญานิพนธ์</p>
+          <p className="landing-footer-sub">มหาวิทยาลัยเทคโนโลยีราชมงคลศรีวิชัย</p>
+        </div>
+      </footer>
     </div>
   )
 }

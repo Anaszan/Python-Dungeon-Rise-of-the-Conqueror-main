@@ -3831,3 +3831,74 @@ body:has(.hall-overlay) .touch-joystick-base {
     white-space: nowrap;
   }
 }
+
+/* ---- ตรามหาวิทยาลัย: หน้าเปิดเกม + ท้าย landing ---- */
+.splash-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  background: radial-gradient(circle at 50% 40%, #3a2814 0%, var(--wood-dark) 65%);
+  color: var(--parchment-text);
+  cursor: pointer;
+  animation: splash-in 0.8s ease-out both;
+  transition: opacity 0.6s ease;
+}
+.splash-screen.splash-leaving {
+  opacity: 0;
+  pointer-events: none;
+}
+.splash-logo {
+  height: min(42vh, 320px);
+  width: auto;
+  filter: drop-shadow(0 0 18px rgba(240, 200, 90, 0.35));
+}
+.splash-title {
+  margin: 8px 0 0;
+  font-family: 'Noto Sans Thai', sans-serif;
+  font-size: clamp(16px, 2.4vw, 24px);
+  font-weight: 700;
+  color: var(--gold-bright);
+  text-align: center;
+}
+.splash-sub {
+  margin: 0;
+  font-size: 14px;
+  letter-spacing: 0.3em;
+  color: var(--parchment-dim);
+}
+@keyframes splash-in {
+  from { opacity: 0; transform: scale(0.96); }
+  to { opacity: 1; transform: scale(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .splash-screen { animation: none; transition: none; }
+}
+
+.landing-footer {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  padding: 24px 32px calc(24px + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--gold-dim);
+}
+.landing-footer-logo {
+  height: 72px;
+  width: auto;
+  filter: drop-shadow(0 0 6px rgba(240, 200, 90, 0.25));
+}
+.landing-footer-title {
+  margin: 0;
+  font-weight: 700;
+  color: var(--gold-bright);
+}
+.landing-footer-sub {
+  margin: 2px 0 0;
+  color: var(--parchment-dim);
+  font-size: 14px;
+}
