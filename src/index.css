@@ -3895,3 +3895,30 @@ body:has(.hall-overlay) .touch-joystick-base {
   font-size: 13px;
   color: var(--parchment-dim);
 }
+
+.uni-badge {
+  position: fixed;
+  left: 50%;
+  bottom: calc(10px + env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  z-index: 15;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 12px 4px 6px;
+  border: 1px solid var(--gold-dim);
+  border-radius: 999px;
+  background: rgba(26, 18, 11, 0.7);
+  color: var(--parchment-dim);
+  font-size: 12px;
+  white-space: nowrap;
+  opacity: 0.85;
+  pointer-events: none;
+}
+.uni-badge img {
+  height: 32px;
+  width: auto;
+}
+@media (max-width: 640px) {
+  .uni-badge span { display: none; }
+}

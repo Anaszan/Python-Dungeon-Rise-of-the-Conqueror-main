@@ -222,6 +222,14 @@ function App() {
       {content}
       {/* ทับทุกหน้าจอตอนเปิดครั้งแรก ข้างใต้โหลด landing/auth ไปพร้อมกัน */}
       {!splashDone && <SplashScreen onDone={() => setSplashDone(true)} />}
+      {/* ตรามหาวิทยาลัยมุมล่างกลาง ทุกหน้าหลัง landing (landing มีตราในแถบบนอยู่แล้ว)
+          z-index ต่ำกว่า overlay ทั้งหมด และไม่รับคลิก จะได้ไม่บังปุ่มเกม */}
+      {splashDone && pastLanding && (
+        <div className="uni-badge" aria-hidden="true">
+          <img src="/rmutsv-logo.png" alt="" />
+          <span>มหาวิทยาลัยเทคโนโลยีราชมงคลศรีวิชัย</span>
+        </div>
+      )}
       {showSoundToggle && <SoundToggle />}
       {showAdminTools && (
         <>
