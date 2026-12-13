@@ -4,7 +4,13 @@ export function LandingPage({ loading, onEnter }: { loading: boolean; onEnter: (
   return (
     <div className="landing-page">
       <nav className="landing-nav">
-        <span className="landing-logo">🐍 Python Dungeon Rise of the Conqueror</span>
+        <div className="landing-brand">
+          <img className="landing-uni-logo" src="/rmutsv-logo.png" alt="ตรามหาวิทยาลัยเทคโนโลยีราชมงคลศรีวิชัย" />
+          <div>
+            <span className="landing-logo">🐍 Python Dungeon Rise of the Conqueror</span>
+            <p className="landing-uni-text">โครงงานปริญญานิพนธ์ · มหาวิทยาลัยเทคโนโลยีราชมงคลศรีวิชัย</p>
+          </div>
+        </div>
         <button className="landing-nav-btn" onClick={onEnter}>
           เข้าสู่ระบบ
         </button>
@@ -50,14 +56,6 @@ export function LandingPage({ loading, onEnter }: { loading: boolean; onEnter: (
           </div>
         </div>
       </section>
-
-      <footer className="landing-footer">
-        <img className="landing-footer-logo" src="/rmutsv-logo.png" alt="ตรามหาวิทยาลัยเทคโนโลยีราชมงคลศรีวิชัย" />
-        <div>
-          <p className="landing-footer-title">โครงงานปริญญานิพนธ์</p>
-          <p className="landing-footer-sub">มหาวิทยาลัยเทคโนโลยีราชมงคลศรีวิชัย</p>
-        </div>
-      </footer>
     </div>
   )
 }

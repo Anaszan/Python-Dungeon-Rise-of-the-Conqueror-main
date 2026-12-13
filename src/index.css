@@ -3879,26 +3879,19 @@ body:has(.hall-overlay) .touch-joystick-base {
   .splash-screen { animation: none; transition: none; }
 }
 
-.landing-footer {
+.landing-brand {
   display: flex;
   align-items: center;
-  justify-content: center;
-  gap: 16px;
-  padding: 24px 32px calc(24px + env(safe-area-inset-bottom));
-  border-top: 1px solid var(--gold-dim);
+  gap: 14px;
 }
-.landing-footer-logo {
-  height: 72px;
+.landing-uni-logo {
+  height: 64px;
   width: auto;
+  flex-shrink: 0;
   filter: drop-shadow(0 0 6px rgba(240, 200, 90, 0.25));
 }
-.landing-footer-title {
-  margin: 0;
-  font-weight: 700;
-  color: var(--gold-bright);
-}
-.landing-footer-sub {
-  margin: 2px 0 0;
+.landing-uni-text {
+  margin: 4px 0 0;
+  font-size: 13px;
   color: var(--parchment-dim);
-  font-size: 14px;
 }
